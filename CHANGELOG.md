@@ -5,6 +5,17 @@ release since names the version it conforms to.
 
 ## [Unreleased]
 
+## [0.14.2] — 2026-11-29
+
+### Published on crates.io
+
+A patch release: the README changes, and nothing else does. Conforms to the specification's version 0.10.0, as
+0.14.1 does.
+
+#### Changed
+- The README's removal section said one change, an addition or a removal, is in flight at a time, which Phase 6
+  overtook: a removal counts against the coordinator's bound of changes in flight, as an addition does.
+
 ## [0.14.1] — 2026-11-29
 
 ### Published on crates.io

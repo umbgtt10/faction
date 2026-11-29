@@ -22,7 +22,7 @@ that answers the question deterministically and observably.
 
 **Bootstrapping and all six phases are built** (2026-11-17): dynamic joining, failure detection, single-node
 addition, single-node removal, epochs and rejoin, and concurrent changes, conformant to version 0.10.0 of the
-specification in [`spec/`](spec/SPEC.md). Version 0.14.1 is on [crates.io](https://crates.io/crates/faction).
+specification in [`spec/`](spec/SPEC.md). Version 0.14.2 is on [crates.io](https://crates.io/crates/faction).
 
 ---
 
@@ -184,11 +184,11 @@ handshake: the member most worth removing is the one that cannot answer, so the 
 asked to coordinate a removal tells the caller to propose it at once. It refuses the
 removal of a member not suspected when the members not suspected would number fewer
 than the required count without it; a suspect's removal it never refuses for the
-quorum. One change, an addition or a removal, is in flight at a time. Every node
-applies the commit, whatever its stage, and the peer leaves every list it holds; a
-node whose own removal commits is `Removed`, and answers nothing but a probe. Who is
-removed, and when — a suspect, say — is the caller's: `faction` never removes a member
-on its own.
+quorum. A removal counts against the coordinator's bound of changes in flight, as an
+addition does. Every node applies the commit, whatever its stage, and the peer leaves
+every list it holds; a node whose own removal commits is `Removed`, and answers
+nothing but a probe. Who is removed, and when — a suspect, say — is the caller's:
+`faction` never removes a member on its own.
 
 ### Epochs and rejoin
 
@@ -353,7 +353,7 @@ as asked, and `just chaos-replay <seed>` replays one seed with every node's log.
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf` |
 | System test combinations | 10 (Task/Thread/Process × Memory/Channels/TCP/gRPC) |
-| Published | [crates.io](https://crates.io/crates/faction) 0.14.1 |
+| Published | [crates.io](https://crates.io/crates/faction) 0.14.2 |
 
 ---
 
