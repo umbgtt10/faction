@@ -9,20 +9,19 @@ Most systems answer it with ad-hoc coordination, custom timeouts, heuristics,
 magic numbers tuned by intuition, and startup sequences that were never tested in
 isolation. When they break, they break silently, under load, in production.
 
-Consensus protocols don't help. IBFT, PBFT, and Tendermint assume the cluster
-already exists — they consume a static validator set and answer "what's the next
-block?" without ever asking "are we a cluster yet?" Raft tries harder but fuses
-bootstrapping directly into leader election and log replication. When a Raft
-cluster won't form, you face a single opaque failure mode indistinguishable from
-a network partition, a slow peer, or a config mismatch. Both families of protocol
-skip the same gate: is the set of peers actually alive and in agreement before
-consensus begins?
+Consensus protocols don't help. IBFT, PBFT and Tendermint start from a validator set
+given at genesis — they may change it later, but they answer "what's the next block?"
+without ever asking "are we a cluster yet?" Raft tries harder but fuses bootstrapping
+directly into leader election and log replication. When a Raft cluster won't form,
+you face a single opaque failure mode indistinguishable from a network partition, a
+slow peer, or a config mismatch. Both families of protocol skip the same gate: is the
+set of peers actually alive and in agreement before consensus begins?
 
-`faction` replaces that with a **formally specified, fully tested Mealy state machine**
-that answers the question deterministically, observably, and provably.
+`faction` replaces that with a **formally specified, fully covered Mealy state machine**
+that answers the question deterministically and observably.
 
-**All six phases are built** (2026-11-17): bootstrapping, dynamic joining, single-node addition, failure
-detection, single-node removal, epochs and rejoin, and concurrent changes, conformant to version 0.10.0 of the
+**Bootstrapping and all six phases are built** (2026-11-17): dynamic joining, failure detection, single-node
+addition, single-node removal, epochs and rejoin, and concurrent changes, conformant to version 0.10.0 of the
 specification in [`spec/`](spec/SPEC.md). Version 0.14.0 is on [crates.io](https://crates.io/crates/faction).
 
 ---
@@ -51,7 +50,7 @@ the state transitions.
 
 Bootstrapping logic is typically written once, tested never, and debugged in production.
 It interacts with failure detection, membership management, and consensus in ways that
-are hard to reason about in isolation. The bugs it hides surface under Byzantine
+are hard to reason about in isolation. The bugs it hides surface under adverse
 conditions — partial startup, network partitions, delayed nodes — that are difficult to
 reproduce and expensive to diagnose.
 
@@ -59,13 +58,16 @@ reproduce and expensive to diagnose.
 
 - **Deterministic** — `output = F(state, input)`. Same inputs always produce the same
   outputs. Any execution is replayable from its input log.
-- **Verifiable** — every `(state, command)` pair is explicitly tested. No untested
-  paths exist. The test suite is a proof, not a sample.
+- **Verifiable** — the gates require every line, region and function of the library
+  covered by its tests, and every line of the crate reached by the specification's
+  conformance vectors alone. Every row of the decision table is exercised by a vector,
+  every transition test is checked against the row it names, and random command
+  sequences are checked against an independent model of the specification.
 - **Embeddable** — `no_std + alloc`, zero `unsafe`. Runs on bare metal, WASM, embedded
   RTOS, and cloud without modification.
 - **Observable** — every call reaches a trait-based `Observer`, once, with the command
-  and its receipt: the result, numbered, so a gap in a log proves a line lost. Wire it to telemetry, audit logs, or test assertions. No
-  instrumentation surprises.
+  and its receipt: the result, numbered, so a gap in a log proves a line lost. Wire it
+  to telemetry, audit logs, or test assertions. No instrumentation surprises.
 - **Queryable** — probe the machine at any time for the current cluster view and the
   set of admissible commands. Zero side effects.
 - **Slim by construction** — each state carries only its active data. The terminal
@@ -220,7 +222,7 @@ helpers asked, and the threshold it is created with.
 
 ```toml
 [dependencies]
-faction = "0.13"
+faction = "0.14"
 ```
 
 ```rust
@@ -239,13 +241,13 @@ extern crate alloc;
 // Peer ids are u64 here, every type's default; any type implementing
 // `PeerId` will do.
 let config: Config = Config::new(
-    InstanceId { node: 0, incarnation: 1 },
-    alloc::vec![0, 1, 2, 3, 4],
-    QuorumPolicy::new(4),
-    1,
-    0,
-    false,
-    1,
+    InstanceId { node: 0, incarnation: 1 }, // instance: this node's peer id and its incarnation
+    alloc::vec![0, 1, 2, 3, 4],             // peers: every member, this node among them
+    QuorumPolicy::new(4),                   // quorum_policy: how many must be ready, this node among them
+    1,                                      // suspicion_threshold: probe periods missed in a row before suspicion
+    0,                                      // epoch: the membership's number, 0 when nothing is numbered
+    false,                                  // provisional: whether it is a newcomer's, before its addition commits
+    1,                                      // changes_in_flight: how many changes it may coordinate at once
 );
 
 let mut machine = Faction::new(config, Box::new(NoOpObserver));
@@ -300,7 +302,7 @@ The caller owns the network. `faction` owns the state.
 | [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 78 rows and 130 conformance vectors in force, the released ones re-encoded at 0.8.0 as receipts and at 0.9.0 with the view's changes in flight a list, and one withdrawn | — |
 | `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 224 |
 | `crates/core/` unit tests | Each type and each step in isolation | 346 |
-| `validation/ladder/` | Conformance to the specification, of the model and then of the crate; every `(state, command)` pair, checked against the decision table; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 256 |
+| `validation/ladder/` | Conformance to the specification, of the model and then of the crate; the transition matrix, each case checked against the row of the decision table it names; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 256 |
 | `validation/core-validation/` | Multi-node deterministic scenarios | 39 |
 | `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop | 10 |
 | `crates/protocol/` | Message translation and protocol runtime, the newcomer and the probe relay among it | 123 |
@@ -387,7 +389,7 @@ Each principle above is recorded as an Architecture Decision Record — thirty, 
 
 - Perform network I/O — the caller sends and receives messages
 - Confirm a member dead, or remove one for its silence — a suspect stays a member until the caller has its removal committed
-- Manage the full membership lifecycle — joining, addition, failure detection, removal, epochs and concurrent changes have landed
+- Decide who may join, be added or removed, or commit a change — policy is the caller's, the commit the layer above's
 - Check that a membership it is handed is genuine — that is the caller's, as a signature is
 - Know about consensus — protocols build on top of `faction`, not inside it
 - Provide a runtime — async, threading, and process management are the caller's concern
@@ -424,23 +426,23 @@ machinery. They drive these tools, each installed once from crates.io:
 
 ## Roadmap
 
-`faction` is building toward full dynamic membership across six incremental phases.
-**Phase 1 (dynamic joining)** has landed — a newcomer joins a running cluster and
-converges across the full spawn/transport matrix — **Phase 3 (single-node
-addition)** with it: a concluded cluster grows by one through the layer that commits
-changes above it — **Phase 2 (failure detection)** after it: a concluded node
-probes its members and suspects those it cannot reach — and **Phase 4 (single-node
-removal)**: a concluded cluster shrinks by one through the same layer, never below
-what its quorum can spare — and **Phase 5 (epochs and rejoin)**: every membership
-carries the layer above's number for it, a node behind is refused and caught up, and a
-removed node comes back — and **Phase 6 (concurrent changes)**: a coordinator holds several changes
-in flight, up to its bound, and the layer above commits each only while it is still valid.
+Bootstrapping and all six phases are built, each adding to the one before:
 
-Each phase is a strict superset of the previous; Phase 0 tests pass unchanged at Phase 6.
-No phase begins until the previous phase has 100% `(state, command)` coverage.
+- **Phase 0, bootstrapping** — a known set of peers agrees that the cluster is ready to proceed
+- **Phase 1, dynamic joining** — a newcomer joins a running cluster
+- **Phase 2, failure detection** — a concluded node probes its members and suspects those it cannot reach
+- **Phase 3, single-node addition** — a concluded cluster grows by one through the layer that commits changes above it
+- **Phase 4, single-node removal** — a cluster shrinks by one the same way, never below what its quorum can spare
+- **Phase 5, epochs and rejoin** — each membership carries the layer above's number; a node behind or removed catches up
+- **Phase 6, concurrent changes** — several changes in flight, up to a bound, each committed only while still valid
 
-See [ROADMAP.md](./docs/ROADMAP.md) for the full plan and [ARCHITECTURE.md](./docs/ARCHITECTURE.md)
-for the complete technical specification.
+Phase 0's tests pass unchanged at Phase 6. No seventh phase is planned. Batched changes, several
+committed at one epoch, are deferred to a later phase if a protocol asks for them, and 1.0 is later
+still, undated. Two points stay open in [OPEN_POINTS.md](./docs/OPEN_POINTS.md): the system tests' logs,
+which nothing yet replays, and two runs begun in the same second, which collide on their log folder.
+
+See [ROADMAP.md](./docs/ROADMAP.md) for each phase in full and
+[ARCHITECTURE.md](./docs/ARCHITECTURE.md) for the design.
 
 ---
 
@@ -466,19 +468,33 @@ The workspace is laid out by role: [`spec/`](./spec/SPEC.md) holds the normative
 
 ## Siblings
 
-`faction` is one of four bookkeepers a consensus protocol orchestrates, none aware of the others:
+`faction`, `beggar`, `padrino` and `cartel` are four bookkeepers a consensus protocol orchestrates, none aware of the
+others. The protocol sits in the middle and translates for each at one integration point:
 
-| Bookkeeper | Keeps |
-|---|---|
-| [`faction`](https://crates.io/crates/faction) | Membership: whether the cluster is ready, who joins and leaves, who still answers |
-| [`beggar`](https://crates.io/crates/beggar) | Recovery: which chunks of a transfer have moved, at both ends |
-| [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence |
-| [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached |
+```text
+                  +--------------------------------+
+   faction   <----+                                +---->   beggar
+   membership     |     the consensus protocol     |        recovery
+                  |     one integration point      |
+   padrino   <----+     for each bookkeeper        +---->   cartel
+   credentials    |                                |        consensus
+                  +--------------------------------+
+```
 
-All are `no_std`, protocol-independent and specified, each with one entry point and an observer; the protocol
-translates for each at one integration point. `faction` alone is a state machine: membership has genuine states a
-node moves between, so it is tested by transition coverage, where the registries beside it are tested by
-invariants.
+| Bookkeeper | Keeps | A call the protocol makes |
+|---|---|---|
+| [`faction`](https://crates.io/crates/faction) | Membership: whether the cluster is ready, who joins and leaves, who still answers | `ReadyObserved { peer_id, epoch }` -- a peer signalled readiness |
+| [`beggar`](https://crates.io/crates/beggar) | Recovery: which chunks of a transfer have moved, at both ends | `ReceiveRecoveryPartial { session_id, first, last, sender, receiver }` -- a run of chunks arrived |
+| [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence | `VerifyClaim { epoch, claim, rule, evidence }` -- does this claim hold? |
+| [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached | `CastVote { ballot, member, choice }` -- count a member's vote |
+
+All are `no_std`, protocol-independent and specified, each with one entry point and an observer. Raft runs on
+`faction`, `beggar` and `cartel`; `padrino` is not integrated yet. Watch Raft run in the browser at
+[raft.umbertogotti.dev](https://raft.umbertogotti.dev), and read about it in
+[The Ignorant Protocol](https://www.umbertogotti.dev/2026/11/the-ignorant-protocol.html).
+
+`faction` alone is a state machine: membership has genuine states a node moves between, so it is tested by
+transition coverage, where the registries beside it are tested by invariants.
 
 ---
 
@@ -493,7 +509,7 @@ MIT. See [LICENSE](./LICENSE).
 - [SPEC.md](./spec/SPEC.md) — the normative specification: data model, decision table, prose and conformance vectors
 - [ARCHITECTURE.md](./docs/ARCHITECTURE.md) — the design, and how the crate implements the specification
 - [ADRs](./docs/ADRs/) — architecture decision records: the design rationale, one property per file
-- [ROADMAP.md](./docs/ROADMAP.md) — phased development plan (Phases 1–6)
+- [ROADMAP.md](./docs/ROADMAP.md) — phased development plan (Phases 0–6)
 - [OPEN_POINTS.md](./docs/OPEN_POINTS.md) — open design questions
 - [CHANGELOG.md](./CHANGELOG.md) — version history
 - [ETHEREUM.md](./docs/ETHEREUM.md) — why `faction` matters to the Ethereum ecosystem

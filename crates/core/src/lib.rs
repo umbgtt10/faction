@@ -13,8 +13,8 @@
 //! The terminal answer is `Bootstrapped`. A blown deadline is recorded as
 //! `TimedOut` but is never terminal — the node keeps trying.
 //!
-//! **All six phases are built** -- bootstrapping, dynamic joining, single-node
-//! addition, failure detection, single-node removal, epochs and rejoin, and
+//! **Bootstrapping and all six phases are built** -- dynamic joining, failure
+//! detection, single-node addition, single-node removal, epochs and rejoin, and
 //! concurrent changes -- conformant to version 0.10.0 of the specification in
 //! the repository's `spec/`.
 //!
@@ -76,12 +76,13 @@
 //! # Why faction
 //!
 //! You bring the network, the transport, and the definition of "ready."
-//! `faction` brings the state transitions -- every single one of them tested,
-//! observable, and replayable from an input log.
+//! `faction` brings the state transitions -- specified, observable, and
+//! replayable from an input log.
 //!
 //! * **Protocol-agnostic** — no opinion on what a peer *is* or how messages move
 //! * **Deterministic** — same inputs → same outputs, always
-//! * **Exhaustively tested** — every `(state, command)` pair covered by an explicit matrix
+//! * **Verifiable** — every line, region and function covered by the tests, and every row of
+//!   the specification's decision table exercised by a conformance vector
 //! * **Zero unsafe** — `#![forbid(unsafe_code)]`
 //! * **`no_std + alloc`** — runs on bare metal, WASM, embedded, and cloud
 //!
@@ -103,13 +104,13 @@
 //! // A 5-node cluster. We need 4 to agree before proceeding. Its peer ids are
 //! // u64, every type's default; any type implementing `PeerId` will do.
 //! let config: Config = Config::new(
-//!     InstanceId { node: 0, incarnation: 1 }, // our peer id, its first incarnation
-//!     alloc::vec![0, 1, 2, 3, 4],        // all peers
-//!     QuorumPolicy::new(4),              // quorum threshold
-//!     1,                                 // missed probe periods before suspicion
-//!     0,                                 // the epoch of this membership
-//!     false,                             // whether it is a newcomer's, provisional
-//!     1,                                 // changes it may hold in flight at once
+//!     InstanceId { node: 0, incarnation: 1 }, // instance: this node's peer id and its incarnation
+//!     alloc::vec![0, 1, 2, 3, 4],             // peers: every member, this node among them
+//!     QuorumPolicy::new(4),                   // quorum_policy: how many must be ready, this node among them
+//!     1,                                      // suspicion_threshold: probe periods missed in a row before suspicion
+//!     0,                                      // epoch: the membership's number, 0 when nothing is numbered
+//!     false,                                  // provisional: whether it is a newcomer's, before its addition commits
+//!     1,                                      // changes_in_flight: how many changes it may coordinate at once
 //! );
 //!
 //! let mut machine = Faction::new(config, Box::new(NoOpObserver));
