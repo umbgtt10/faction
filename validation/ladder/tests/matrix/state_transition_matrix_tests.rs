@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use super::assertions::{Assert, verify};
-use super::builder::{EPOCH, Init, NEWCOMER, SUSPECT, build};
+use super::builder::{EPOCH, Init, NEWCOMER, SECOND_SUSPECT, SUSPECT, build};
 use super::helpers::{
     addition_aborted, addition_committed, addition_requested, bootstrapped_admissible,
     collecting_admissible, coordinating_admissible, indirect_probes_missed, initial_admissible,
@@ -1005,6 +1005,567 @@ extern crate alloc;
     &[Assert::PingingCount(0), Assert::MemberCount(3), Assert::NotLocalComplete],
     pinging_admissible(),
 )]
+#[case::initial_probed(
+    "probed",
+    Init::Initial,
+    Command::Probe,
+    &[],
+    &[Assert::PingingCount(0), Assert::NotExited, Assert::NotLocalComplete],
+    initial_admissible(),
+)]
+#[case::pinging_probed(
+    "probed",
+    Init::PingingPeer1Confirmed,
+    Command::Probe,
+    &[],
+    &[Assert::PingingCount(1), Assert::NotExited, Assert::NotLocalComplete],
+    pinging_admissible(),
+)]
+#[case::collecting_probed(
+    "probed",
+    Init::CollectingPeer1Confirmed,
+    Command::Probe,
+    &[],
+    &[Assert::CollectingCount(2), Assert::LocalComplete, Assert::NotExited],
+    collecting_admissible(),
+)]
+#[case::bootstrapped_probed(
+    "probed",
+    Init::Bootstrapped,
+    Command::Probe,
+    &[],
+    &[Assert::CollectingCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_probed(
+    "probed",
+    Init::Coordinating,
+    Command::Probe,
+    &[],
+    &[Assert::MemberCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::reconfiguring_probed(
+    "probed",
+    Init::Reconfiguring,
+    Command::Probe,
+    &[],
+    &[Assert::MemberCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    reconfiguring_admissible(),
+)]
+#[case::removed_probed(
+    "probed",
+    Init::Removed,
+    Command::Probe,
+    &[],
+    &[Assert::Removed, Assert::MemberCount(4), Assert::Quorum(Quorum::NotTracked)],
+    removed_admissible(),
+)]
+#[case::initial_ready_timely_member(
+    "ready-before-completion",
+    Init::Initial,
+    ready(1),
+    &[ReadyAccepted { peer_id: 1 }],
+    &[Assert::CollectingCount(1), Assert::NotExited, Assert::NotLocalComplete],
+    pinging_admissible(),
+)]
+#[case::initial_ready_non_member(
+    "non-member-before-completion",
+    Init::Initial,
+    ready(99),
+    &[NonMemberIgnored { peer_id: 99 }],
+    &[Assert::CollectingCount(0), Assert::NotExited, Assert::NotLocalComplete],
+    pinging_admissible(),
+)]
+#[case::initial_ready_from_behind(
+    "claim-behind-before-completion",
+    Init::InitialAtEpoch,
+    ready(1),
+    &[StaleEpochIgnored { peer_id: 1, epoch: 0 }, SendMembership { peer_id: 1 }],
+    &[Assert::CollectingCount(0), Assert::NotExited, Assert::NotLocalComplete],
+    pinging_admissible(),
+)]
+#[case::initial_provisional_ready_from_behind(
+    "claim-behind-provisional-before-completion",
+    Init::InitialProvisionalAtEpoch,
+    ready(1),
+    &[StaleEpochIgnored { peer_id: 1, epoch: 0 }],
+    &[Assert::CollectingCount(0), Assert::NotExited, Assert::NotLocalComplete],
+    pinging_admissible(),
+)]
+#[case::initial_membership_held_already(
+    "membership-held",
+    Init::Initial,
+    membership(&[0, 1, 2], 3, 0),
+    &[MembershipIgnored { epoch: 0 }],
+    &[Assert::MemberCount(5), Assert::NotExited, Assert::NotLocalComplete],
+    initial_admissible(),
+)]
+#[case::initial_membership_without_the_node(
+    "membership-removes-node",
+    Init::Initial,
+    membership(&[1, 2, 3], 2, 1),
+    &[MembershipAdopted { epoch: 1 }, MemberRemoved { peer_id: 0 }],
+    &[Assert::Removed, Assert::MemberCount(3), Assert::Quorum(Quorum::NotTracked)],
+    removed_admissible(),
+)]
+#[case::initial_membership_adopted(
+    "membership-adopted",
+    Init::Initial,
+    membership(&[0, 1, 2], 3, 1),
+    &[MembershipAdopted { epoch: 1 }],
+    &[Assert::MemberCount(3), Assert::PingingCount(0), Assert::NotExited, Assert::NotLocalComplete],
+    initial_admissible(),
+)]
+#[case::coordinating_ignores_the_newcomer_s_participation(
+    "non-member",
+    Init::Coordinating,
+    participation(NEWCOMER),
+    &[NonMemberIgnored { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_participation_from_behind(
+    "claim-behind",
+    Init::CoordinatingAtEpoch,
+    participation(1),
+    &[StaleEpochIgnored { peer_id: 1, epoch: 0 }, SendMembership { peer_id: 1 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_acknowledges_member_participation(
+    "rejoin-acknowledged",
+    Init::Coordinating,
+    participation(1),
+    &[AcknowledgeRejoin { peer_id: 1 }],
+    &[Assert::CollectingCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_join_requested(
+    "join-requested",
+    Init::Coordinating,
+    join_requested(8),
+    &[EmitJoinRequest { peer_id: 8 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_join_rejected(
+    "join-denied",
+    Init::Coordinating,
+    join_rejected(8),
+    &[JoinDenied { peer_id: 8 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_acknowledgement_from_another_peer(
+    "acknowledgement-ignored",
+    Init::Coordinating,
+    membership_acknowledged(8),
+    &[AcknowledgementIgnored { peer_id: 8 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_acknowledgement_repeated(
+    "acknowledgement-ignored",
+    Init::CoordinatingAcknowledged,
+    membership_acknowledged(NEWCOMER),
+    &[AcknowledgementIgnored { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_acknowledgement_from_behind(
+    "acknowledgement-behind",
+    Init::CoordinatingAtEpoch,
+    membership_acknowledged(NEWCOMER),
+    &[
+        StaleEpochIgnored { peer_id: NEWCOMER, epoch: 0 },
+        SendMembership { peer_id: NEWCOMER },
+    ],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_acknowledgement_accepted(
+    "acknowledgement-accepted",
+    Init::Coordinating,
+    membership_acknowledged(NEWCOMER),
+    &[ProposeAddition { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_addition_commit_held_already(
+    "commit-held",
+    Init::CoordinatingAtEpoch,
+    Command::AdditionCommitted { peer_id: NEWCOMER, epoch: EPOCH },
+    &[CommitIgnored { epoch: EPOCH }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_addition_committed_of_a_member(
+    "commit-member",
+    Init::Coordinating,
+    addition_committed(1),
+    &[DuplicateMemberIgnored { peer_id: 1 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_addition_completion_restores_the_quorum(
+    "completion-restores-quorum",
+    Init::CoordinatingSuspecting,
+    addition_committed(NEWCOMER),
+    &[MemberAdmitted { peer_id: NEWCOMER }, QuorumRestored],
+    &[Assert::MemberCount(6), Assert::SuspectedCount(1), Assert::Quorum(Quorum::Held)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_addition_completed(
+    "addition-completed",
+    Init::Coordinating,
+    addition_committed(NEWCOMER),
+    &[MemberAdmitted { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(6), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_addition_commit_restores_the_quorum(
+    "commit-restores-quorum",
+    Init::CoordinatingSuspecting,
+    addition_committed(8),
+    &[MemberAdmitted { peer_id: 8 }, QuorumRestored],
+    &[Assert::MemberCount(6), Assert::SuspectedCount(1), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_addition_committed_of_another_peer(
+    "addition-committed",
+    Init::Coordinating,
+    addition_committed(8),
+    &[MemberAdmitted { peer_id: 8 }],
+    &[Assert::MemberCount(6), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_abort_of_the_newcomer_s_removal(
+    "abort-ignored",
+    Init::Coordinating,
+    removal_aborted(NEWCOMER),
+    &[AbortIgnored { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_removal_aborted(
+    "removal-aborted",
+    Init::CoordinatingRemoving,
+    removal_aborted(SUSPECT),
+    &[RemovalWithdrawn { peer_id: SUSPECT }],
+    &[Assert::MemberCount(5), Assert::SuspectedCount(1), Assert::Quorum(Quorum::Lost)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_decline_before_the_acknowledgement(
+    "decline-ignored",
+    Init::Coordinating,
+    proposal_declined(NEWCOMER),
+    &[DeclineIgnored { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_acknowledged_decline_proposes_the_addition_again(
+    "decline-addition",
+    Init::CoordinatingAcknowledged,
+    proposal_declined(NEWCOMER),
+    &[ProposeAddition { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_revived_decline_gives_the_removal_up(
+    "decline-removal-refused",
+    Init::CoordinatingRemovingRevived,
+    proposal_declined(SUSPECT),
+    &[RemovalRefused { peer_id: SUSPECT }],
+    &[Assert::MemberCount(5), Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_decline_of_a_suspect_proposes_it_again(
+    "decline-removal",
+    Init::CoordinatingRemoving,
+    proposal_declined(SUSPECT),
+    &[ProposeRemoval { peer_id: SUSPECT }],
+    &[Assert::MemberCount(5), Assert::SuspectedCount(1)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_removal_commit_held_already(
+    "commit-held",
+    Init::CoordinatingAtEpoch,
+    Command::RemovalCommitted { peer_id: 1, epoch: EPOCH },
+    &[CommitIgnored { epoch: EPOCH }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_removal_committed_of_a_non_member(
+    "commit-non-member",
+    Init::Coordinating,
+    removal_committed(8),
+    &[NonMemberIgnored { peer_id: 8 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_own_removal(
+    "node-removed",
+    Init::Coordinating,
+    removal_committed(0),
+    &[MemberRemoved { peer_id: 0 }],
+    &[Assert::Removed, Assert::MemberCount(4), Assert::Quorum(Quorum::NotTracked)],
+    removed_admissible(),
+)]
+#[case::coordinating_removal_completion_loses_the_quorum(
+    "removal-completion-loses-quorum",
+    Init::CoordinatingRemovingRevived,
+    removal_committed(SUSPECT),
+    &[MemberRemoved { peer_id: SUSPECT }, QuorumLost],
+    &[Assert::MemberCount(4), Assert::Quorum(Quorum::Lost)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_removal_completed(
+    "removal-completed",
+    Init::CoordinatingRemoving,
+    removal_committed(SUSPECT),
+    &[MemberRemoved { peer_id: SUSPECT }],
+    &[Assert::MemberCount(4), Assert::SuspectedCount(0), Assert::Quorum(Quorum::Lost)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_removal_loses_the_quorum(
+    "removal-loses-quorum",
+    Init::Coordinating,
+    removal_committed(1),
+    &[MemberRemoved { peer_id: 1 }, QuorumLost],
+    &[Assert::MemberCount(4), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_removal_of_a_suspect_committed(
+    "removal-committed",
+    Init::CoordinatingSuspecting,
+    removal_committed(SUSPECT),
+    &[MemberRemoved { peer_id: SUSPECT }],
+    &[Assert::MemberCount(4), Assert::SuspectedCount(0), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_count_commit_held_already(
+    "commit-held",
+    Init::CoordinatingAtEpoch,
+    Command::RequiredCountChanged { required_count: 3, epoch: EPOCH },
+    &[CommitIgnored { epoch: EPOCH }],
+    &[Assert::MemberCount(5), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_required_count_raised_past_the_members(
+    "count-loses-quorum",
+    Init::Coordinating,
+    required_count_changed(6),
+    &[RequiredCountSet { required_count: 6 }, QuorumLost],
+    &[Assert::MemberCount(5), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_required_count_lowered_to_the_members_not_suspected(
+    "count-restores-quorum",
+    Init::CoordinatingSuspecting,
+    required_count_changed(4),
+    &[RequiredCountSet { required_count: 4 }, QuorumRestored],
+    &[Assert::SuspectedCount(1), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_required_count_changed(
+    "count-set",
+    Init::Coordinating,
+    required_count_changed(3),
+    &[RequiredCountSet { required_count: 3 }],
+    &[Assert::MemberCount(5), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_membership_held_already(
+    "membership-held",
+    Init::Coordinating,
+    membership(&[0, 1, 2], 3, 0),
+    &[MembershipIgnored { epoch: 0 }],
+    &[Assert::MemberCount(5), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_membership_without_the_node(
+    "membership-removes-node",
+    Init::Coordinating,
+    membership(&[1, 2, 3, 4], 4, 1),
+    &[MembershipAdopted { epoch: 1 }, MemberRemoved { peer_id: 0 }],
+    &[Assert::Removed, Assert::MemberCount(4), Assert::Quorum(Quorum::NotTracked)],
+    removed_admissible(),
+)]
+#[case::coordinating_abandonment_loses_the_quorum(
+    "abandonment-loses-quorum",
+    Init::Coordinating,
+    membership(&[0, 1, 2, 3, 4], 6, 1),
+    &[
+        MembershipAdopted { epoch: 1 },
+        ChangeAbandoned { reconfiguration: Reconfiguration::AdditionRequested { peer_id: NEWCOMER } },
+        QuorumLost,
+    ],
+    &[Assert::Exited, Assert::MemberCount(5), Assert::Quorum(Quorum::Lost)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_abandonment_restores_the_quorum(
+    "abandonment-restores-quorum",
+    Init::CoordinatingSuspecting,
+    membership(&[0, 1, 2, 3], 4, 1),
+    &[
+        MembershipAdopted { epoch: 1 },
+        ChangeAbandoned { reconfiguration: Reconfiguration::AdditionRequested { peer_id: NEWCOMER } },
+        QuorumRestored,
+    ],
+    &[Assert::Exited, Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_change_abandoned(
+    "change-abandoned",
+    Init::Coordinating,
+    membership(&[0, 1, 2, 3, 4, NEWCOMER], 5, 1),
+    &[
+        MembershipAdopted { epoch: 1 },
+        ChangeAbandoned { reconfiguration: Reconfiguration::AdditionRequested { peer_id: NEWCOMER } },
+    ],
+    &[Assert::Exited, Assert::MemberCount(6), Assert::Quorum(Quorum::Held)],
+    bootstrapped_admissible(),
+)]
+#[case::coordinating_probe_due_alone(
+    "probe-alone",
+    Init::CoordinatingAlone,
+    Command::ProbeDue,
+    &[NothingToProbe],
+    &[Assert::MemberCount(1), Assert::Exited],
+    coordinating_admissible(),
+)]
+#[case::coordinating_probe_due(
+    "probe-due",
+    Init::Coordinating,
+    Command::ProbeDue,
+    &[SendProbe { peer_id: 1 }],
+    &[Assert::MemberCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_peer_heard_from_itself(
+    "liveness-self",
+    Init::Coordinating,
+    peer_heard(0),
+    &[SelfIgnored { peer_id: 0 }],
+    &[Assert::MemberCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_peer_heard_of_the_newcomer(
+    "liveness-non-member",
+    Init::Coordinating,
+    peer_heard(NEWCOMER),
+    &[NonMemberIgnored { peer_id: NEWCOMER }],
+    &[Assert::MemberCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_revival_restores_the_quorum(
+    "revival-restores-quorum",
+    Init::CoordinatingSuspecting,
+    peer_heard(SUSPECT),
+    &[PeerRevived { peer_id: SUSPECT }, QuorumRestored],
+    &[Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_peer_revived(
+    "peer-revived",
+    Init::CoordinatingSuspectingTwo,
+    peer_heard(SUSPECT),
+    &[PeerRevived { peer_id: SUSPECT }],
+    &[Assert::SuspectedCount(1), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_peer_heard(
+    "alive-noted",
+    Init::Coordinating,
+    peer_heard(1),
+    &[AliveNoted { peer_id: 1 }],
+    &[Assert::MemberCount(5), Assert::Exited, Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_probe_missed_of_itself(
+    "liveness-self",
+    Init::Coordinating,
+    probe_missed(0),
+    &[SelfIgnored { peer_id: 0 }],
+    &[Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_probe_missed_of_the_newcomer(
+    "liveness-non-member",
+    Init::Coordinating,
+    probe_missed(NEWCOMER),
+    &[NonMemberIgnored { peer_id: NEWCOMER }],
+    &[Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_probe_missed_of_a_suspect(
+    "miss-of-a-suspect",
+    Init::CoordinatingSuspecting,
+    probe_missed(SUSPECT),
+    &[AlreadySuspected { peer_id: SUSPECT }],
+    &[Assert::SuspectedCount(1), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_probe_missed_past_the_suspect(
+    "probe-missed",
+    Init::CoordinatingSuspecting,
+    probe_missed(2),
+    &[SendIndirectProbes {
+        peer_id: 2,
+        via: vec![3, 1],
+    }],
+    &[Assert::SuspectedCount(1), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_indirect_probes_missed_of_itself(
+    "liveness-self",
+    Init::Coordinating,
+    indirect_probes_missed(0),
+    &[SelfIgnored { peer_id: 0 }],
+    &[Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_indirect_probes_missed_of_the_newcomer(
+    "liveness-non-member",
+    Init::Coordinating,
+    indirect_probes_missed(NEWCOMER),
+    &[NonMemberIgnored { peer_id: NEWCOMER }],
+    &[Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_indirect_probes_missed_of_a_suspect(
+    "miss-of-a-suspect",
+    Init::CoordinatingSuspecting,
+    indirect_probes_missed(SUSPECT),
+    &[AlreadySuspected { peer_id: SUSPECT }],
+    &[Assert::SuspectedCount(1), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_suspicion_loses_the_quorum(
+    "suspicion-loses-quorum",
+    Init::Coordinating,
+    indirect_probes_missed(1),
+    &[PeerSuspected { peer_id: 1 }, QuorumLost],
+    &[Assert::SuspectedCount(1), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_second_suspicion(
+    "peer-suspected",
+    Init::CoordinatingSuspecting,
+    indirect_probes_missed(SECOND_SUSPECT),
+    &[PeerSuspected { peer_id: SECOND_SUSPECT }],
+    &[Assert::SuspectedCount(2), Assert::Quorum(Quorum::Lost)],
+    coordinating_admissible(),
+)]
+#[case::coordinating_indirect_probes_missed_below_the_threshold(
+    "miss-counted",
+    Init::CoordinatingPatient,
+    indirect_probes_missed(1),
+    &[MissCounted { peer_id: 1, misses: 1 }],
+    &[Assert::SuspectedCount(0), Assert::Quorum(Quorum::Held)],
+    coordinating_admissible(),
+)]
 fn valid_transition(
     #[case] row: &str,
     #[case] init: Init,
@@ -1032,6 +1593,10 @@ fn valid_transition(
             admissible,
             cluster_view,
         } => (vec![], admissible, cluster_view),
+        ProcessResult::Probed {
+            admissible,
+            cluster_view,
+        } if command == Command::Probe => (vec![], admissible, cluster_view),
         ProcessResult::Probed { .. } => unreachable!(),
     };
     let departures = table.departures(

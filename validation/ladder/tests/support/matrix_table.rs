@@ -3,6 +3,7 @@
 
 use crate::support::spec_reader::SpecReader;
 use faction::command_kind::CommandKind;
+use serde_json::Map;
 use serde_json::Value;
 use serde_json::json;
 
@@ -86,16 +87,57 @@ impl MatrixTable {
         departures
     }
 
+    // Every command the table names, once each: in the order its rows first
+    // list them, then any its admission alone lists.
+    pub fn commands(&self) -> Vec<String> {
+        let mut commands: Vec<String> = Vec::new();
+        for name in self
+            .rows()
+            .iter()
+            .map(|row| &row["commands"])
+            .chain(self.admission().values())
+            .flat_map(Self::names)
+        {
+            if !commands.iter().any(|named| named == name) {
+                commands.push(name.to_string());
+            }
+        }
+        commands
+    }
+
+    // The rows that may decide `command` in `stage`: `not-admitted` alone if
+    // the stage does not admit the command, else every other row listing
+    // both, in check order.
+    pub fn rows_deciding(&self, stage: &str, command: &str) -> Vec<String> {
+        let admitted = Self::names(&self.table["admits"][stage]).contains(&command);
+        self.rows()
+            .iter()
+            .filter(|row| (row["id"] == "not-admitted") != admitted)
+            .filter(|row| Self::names(&row["stages"]).contains(&stage))
+            .filter(|row| Self::names(&row["commands"]).contains(&command))
+            .map(|row| row["id"].as_str().expect("a row's id").to_string())
+            .collect()
+    }
+
+    // Every stage the table names, as its admission lists them.
+    pub fn stages(&self) -> Vec<String> {
+        self.admission().keys().cloned().collect()
+    }
+
     // The stage a result was answered in, known by what it admits.
     pub fn stage_of(&self, result: &Value) -> String {
         let (_, body) = Self::member(result);
-        self.table["admits"]
-            .as_object()
-            .expect("the table's admission")
+        self.admission()
             .iter()
             .find(|(_, admitted)| **admitted == body["admissible"])
             .map(|(stage, _)| stage.clone())
             .unwrap_or_else(|| panic!("no stage admits {}", body["admissible"]))
+    }
+
+    fn admission(&self) -> &Map<String, Value> {
+        self.table["admits"]
+            .as_object()
+            .expect("the table's admission")
     }
 
     fn member(value: &Value) -> (&str, &Value) {
@@ -120,11 +162,13 @@ impl MatrixTable {
     }
 
     fn row(&self, id: &str) -> &Value {
-        self.table["rows"]
-            .as_array()
-            .expect("the table's rows")
+        self.rows()
             .iter()
             .find(|row| row["id"] == id)
             .unwrap_or_else(|| panic!("the table has no row {id}"))
+    }
+
+    fn rows(&self) -> &[Value] {
+        self.table["rows"].as_array().expect("the table's rows")
     }
 }
