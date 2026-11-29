@@ -162,10 +162,11 @@
 //!
 //! Faction is one of four bookkeepers a consensus protocol orchestrates, none
 //! aware of the others: [`faction`](https://crates.io/crates/faction) keeps
-//! membership, [`beggar`](https://crates.io/crates/beggar) recovery, `notary`
-//! credentials (not yet built), and [`cartel`](https://crates.io/crates/cartel)
-//! consensus. All are `no_std`, protocol-independent and specified, each with one
-//! entry point and an observer.
+//! membership, [`beggar`](https://crates.io/crates/beggar) recovery,
+//! [`padrino`](https://crates.io/crates/padrino) credentials, and
+//! [`cartel`](https://crates.io/crates/cartel) consensus. All are `no_std`,
+//! protocol-independent and specified, each with one entry point and an
+//! observer.
 //! Faction alone is a state machine: membership has genuine states a node moves
 //! between, where the registries beside it have none.
 //!

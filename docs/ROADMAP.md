@@ -330,7 +330,7 @@ wherever it would stand, and every vector released at 0.4.0 passes unchanged.
 - No `SplitSuspected` or `Rejoining` stage: a node behind learns it only when handed the
   membership, and adopts it in the same call; rejoining is `Initial` and bootstrapping
   again. The epoch each node last confirmed is each signal's own.
-- Whether a membership is genuine is the caller's, the Notary bookkeeper's once built.
+- Whether a membership is genuine is the caller's, checked with padrino, the credentials bookkeeper.
 
 **New command:** `MembershipReceived { members, required_count, epoch }`; the epoch on
 `ParticipationObserved`, `ReadyObserved`, `MembershipAcknowledged`, `AdditionCommitted`,
@@ -388,7 +388,7 @@ state once the faults heal, which the oracle reports. No lost signal stalled a c
 The protocol's findings were of another kind — in the table below — and every stall the
 soaks met was the harness's own. Three limits stand: under faults that never heal, liveness
 is the caller's, the deadline and the freshness margin tuned against the loss rate; a lying
-peer, corruption among its ways, is the Notary's; and a new transport, UDP or WebSocket, is
+peer, corruption among its ways, is padrino's; and a new transport, UDP or WebSocket, is
 breadth, not a failure mode the fault layer does not inject already.
 
 **Delivered:**

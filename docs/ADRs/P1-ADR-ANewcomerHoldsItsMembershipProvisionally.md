@@ -38,8 +38,8 @@ acknowledgement would then be from behind its coordinator, which refuses it, and
 **The protocol dropping the `SendMembership` outcome.** The answer would be the specification's and the behaviour not:
 `SendMembership` tells the caller to send, and a conforming caller does.
 
-**Waiting for the Notary.** Whether a membership is genuine is the caller's to check (`P1-ADR-TheEpochComesWithTheCommit`),
-but the membership here is the node's own, sent at its own word.
+**Waiting for padrino.** Whether a membership is genuine is the caller's to check
+(`P1-ADR-TheEpochComesWithTheCommit`), but the membership here is the node's own, sent at its own word.
 
 ## Consequences
 Specification 0.6.0 grows by the rule of §1: every released vector is answered alike. `Config::new` and `ClusterView::new`

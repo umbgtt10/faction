@@ -50,9 +50,9 @@ knows which change, of which kind, at which step, it no longer has in flight.
 ## Consequences
 The configuration, the view, three signals and three commits gain an optional epoch, and the specification its first
 growth under its own rule: every vector released through 0.4.1 is answered alike, a released vector's admissible
-commands compared among those its version names. `Command` is no longer `Copy`, since a membership carries its
-members. Whether a membership is genuine is the caller's to check before reporting it -- the Notary bookkeeper's, once
-built; faction adopts what it is handed. `P1-ADR-TerminalStatesAreNotSinks` is amended: `Removed` is left by
+commands compared among those its version names. `Command` is no longer `Copy`, since a membership carries its members.
+Whether a membership is genuine is the caller's to check before reporting it -- with padrino, the credentials
+bookkeeper; faction adopts what it is handed. `P1-ADR-TerminalStatesAreNotSinks` is amended: `Removed` is left by
 adoption alone.
 
 The reference protocol carries the epoch on `Ping`, `Ready`, `Membership` and `MembershipAcknowledged`. A coordinator

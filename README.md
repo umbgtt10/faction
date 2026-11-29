@@ -472,7 +472,7 @@ The workspace is laid out by role: [`spec/`](./spec/SPEC.md) holds the normative
 |---|---|
 | [`faction`](https://crates.io/crates/faction) | Membership: whether the cluster is ready, who joins and leaves, who still answers |
 | [`beggar`](https://crates.io/crates/beggar) | Recovery: which chunks of a transfer have moved, at both ends |
-| `notary` | Credentials — not yet built |
+| [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence |
 | [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached |
 
 All are `no_std`, protocol-independent and specified, each with one entry point and an observer; the protocol
