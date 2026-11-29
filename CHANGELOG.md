@@ -5,6 +5,28 @@ release since names the version it conforms to.
 
 ## [Unreleased]
 
+## [0.14.3] — 2026-11-29
+
+### Published on crates.io
+
+A patch release: the transition matrix's tests, the README and the front page change, and nothing the crate does.
+Conforms to the specification's version 0.10.0, as 0.14.2 does.
+
+#### Validation
+- The transition matrix covers every `(stage, command)` pair of the decision table, 154 of 154. It held no case for
+  23: `Probe` in every stage, fifteen of `Coordinating`'s commands, and `Initial`'s `ReadyObserved` and
+  `MembershipReceived`. 68 cases cover them, one for each row those pairs can reach, each checked against the row it
+  names; the one row none can reach, `claim-behind-provisional` in `Coordinating`, is unreachable, since a
+  provisional node coordinates no change (§16).
+- A sweep answers every pair the table names in a node of its stage, against the row `not-admitted` where the stage
+  does not admit the command and against one of the pair's rows where it does: a stage or a command the table gains
+  fails it until the sweep has a node or a command for it.
+
+#### Changed
+- The README and the front page say again that every `(state, command)` pair is tested, which 0.14.1 took out while
+  it was not so. The README's test counts are recounted: the ladder's for the new tests, the core's, the
+  specification's model's and the protocol's, stale since they were last counted, and the total, 2,107.
+
 ## [0.14.2] — 2026-11-29
 
 ### Published on crates.io
