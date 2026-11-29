@@ -229,13 +229,17 @@ and the rows in check order. The conformance tier (`validation/ladder/tests/conf
 every vector, and every row is exercised by one. The transition matrix tests under
 `validation/ladder/tests/matrix/` cover every (stage × command) pair, each case naming the row it
 exercises and checked against it. This coverage MUST be maintained — no regression, no
-gaps.
+gaps. `pair_sweep_tests.rs` enforces it:
+`process_of_every_stage_and_command_the_table_names_answers_as_a_row_of_the_pair` answers every
+pair the table names and checks it against the pair's rows, and fails on a stage or a command
+its maps lack.
 
 - Valid transitions live in `state_transition_matrix_tests.rs` and expect the row's
   result; rejected commands live in per-state files (`initial_invalid_tests.rs`,
   `pinging_invalid_tests.rs`, `collecting_invalid_tests.rs`,
-  `bootstrapped_invalid_tests.rs`, `reconfiguring_invalid_tests.rs`,
-  `removed_invalid_tests.rs`) under the row `not-admitted` -- Pinging refuses a change's
+  `bootstrapped_invalid_tests.rs`, `coordinating_invalid_tests.rs`,
+  `reconfiguring_invalid_tests.rs`, `removed_invalid_tests.rs`) under the row
+  `not-admitted` -- Pinging refuses a change's
   coordination and liveness alone, `Removed` everything but the probe, and
   its file also asserts it accepts the rest -- and `admissible_invariant_tests.rs` checks each stage's
   admissible set against the table's `admits` and against

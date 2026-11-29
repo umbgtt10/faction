@@ -58,11 +58,12 @@ reproduce and expensive to diagnose.
 
 - **Deterministic** — `output = F(state, input)`. Same inputs always produce the same
   outputs. Any execution is replayable from its input log.
-- **Verifiable** — the gates require every line, region and function of the library
-  covered by its tests, and every line of the crate reached by the specification's
-  conformance vectors alone. Every row of the decision table is exercised by a vector,
-  every transition test is checked against the row it names, and random command
-  sequences are checked against an independent model of the specification.
+- **Verifiable** — every `(state, command)` pair is explicitly tested, each case checked
+  against the row of the decision table it names. The gates require every line, region
+  and function of the library covered by its tests, and every line of the crate reached
+  by the specification's conformance vectors alone. Every row of the decision table is
+  exercised by a vector, and random command sequences are checked against an independent
+  model of the specification.
 - **Embeddable** — `no_std + alloc`, zero `unsafe`. Runs on bare metal, WASM, embedded
   RTOS, and cloud without modification.
 - **Observable** — every call reaches a trait-based `Observer`, once, with the command
@@ -300,12 +301,12 @@ The caller owns the network. `faction` owns the state.
 | Package | What it tests | Tests |
 |---|---|---|
 | [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 78 rows and 130 conformance vectors in force, the released ones re-encoded at 0.8.0 as receipts and at 0.9.0 with the view's changes in flight a list, and one withdrawn | — |
-| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 224 |
-| `crates/core/` unit tests | Each type and each step in isolation | 346 |
-| `validation/ladder/` | Conformance to the specification, of the model and then of the crate; the transition matrix, each case checked against the row of the decision table it names; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 256 |
+| `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 241 |
+| `crates/core/` unit tests | Each type and each step in isolation | 351 |
+| `validation/ladder/` | Conformance to the specification, of the model and then of the crate; every `(state, command)` pair, each case checked against the row of the decision table it names, and every pair the table names swept against it; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 325 |
 | `validation/core-validation/` | Multi-node deterministic scenarios | 39 |
 | `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop | 10 |
-| `crates/protocol/` | Message translation and protocol runtime, the newcomer and the probe relay among it | 123 |
+| `crates/protocol/` | Message translation and protocol runtime, the newcomer and the probe relay among it | 124 |
 | `validation/protocol-validation/` | Convergence sweeps across cluster/quorum sizes, an addition under loss, liveness with time passing at a test's word, removal, and epochs and rejoin | 198 |
 | `validation/system-tests/` convergence | Bootstrapping across spawn/transport | 20 |
 | `validation/system-tests/` joining | Dynamic joining across spawn/transport | 61 |
@@ -346,7 +347,7 @@ as asked, and `just chaos-replay <seed>` replays one seed with every node's log.
 |---|---|
 | Core productive LOC | ~2,550 |
 | Specification | [`spec/`](./spec/SPEC.md) 0.10.0 — its independent model and the crate answer all 130 vectors in force as written, the released ones kept as released and re-encoded twice, changing no answer, and one withdrawn to correct a defect |
-| Total tests | 2,138 |
+| Total tests | 2,107 |
 | Code coverage (productive) | 100% |
 | `(state, command)` matrix | [state_transition_matrix_tests.rs](./validation/ladder/tests/matrix/state_transition_matrix_tests.rs) |
 | Crappy functions (CRAP score) | 0 |

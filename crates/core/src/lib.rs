@@ -76,13 +76,14 @@
 //! # Why faction
 //!
 //! You bring the network, the transport, and the definition of "ready."
-//! `faction` brings the state transitions -- specified, observable, and
-//! replayable from an input log.
+//! `faction` brings the state transitions -- specified, every one of them
+//! tested, observable, and replayable from an input log.
 //!
 //! * **Protocol-agnostic** — no opinion on what a peer *is* or how messages move
 //! * **Deterministic** — same inputs → same outputs, always
-//! * **Verifiable** — every line, region and function covered by the tests, and every row of
-//!   the specification's decision table exercised by a conformance vector
+//! * **Verifiable** — every `(state, command)` pair tested by an explicit matrix, every line,
+//!   region and function covered by the tests, and every row of the specification's decision
+//!   table exercised by a conformance vector
 //! * **Zero unsafe** — `#![forbid(unsafe_code)]`
 //! * **`no_std + alloc`** — runs on bare metal, WASM, embedded, and cloud
 //!
