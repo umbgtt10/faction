@@ -5,6 +5,26 @@ release since names the version it conforms to.
 
 ## [Unreleased]
 
+## [0.14.1] — 2026-11-29
+
+### Published on crates.io
+
+A patch release: the README and the crate's front page change, and nothing else does. Conforms to the
+specification's version 0.10.0, as 0.14.0 does.
+
+#### Changed
+- The README and the front page, after a review. The quick start depends on `faction = "0.14"`, not `"0.13"`, and
+  says what each argument of `Config::new` is. IBFT, PBFT and Tendermint start from a validator set given at
+  genesis, which they may change, rather than consume a static one; the conditions bootstrapping's bugs surface
+  under are adverse ones, not Byzantine.
+- The claims that every `(state, command)` pair is tested and that no path is untested give way to what the gates
+  measure: every line, region and function of the library covered, every line of the crate reached by the
+  conformance vectors alone, every row of the decision table exercised by a vector.
+- A non-goal the built phases contradicted, managing the full membership lifecycle, gives way to the one meant:
+  `faction` decides neither who may join, be added or removed, nor how a change commits. The roadmap lists Phase 0
+  to Phase 6 in order, all built, and says what is deferred; the siblings section shows the four bookkeepers around
+  the protocol, with a call it makes to each.
+
 ## [0.14.0] — 2026-11-20
 
 ### Published on crates.io
