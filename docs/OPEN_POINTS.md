@@ -85,3 +85,21 @@ names in chronological order with the stamp as their prefix. The pruning then
 takes a stamp with or without its suffix, and the name `FACTION_LOG_RUN` hands
 the run's processes is the folder's, so the folder is made before the runner is
 told it.
+
+---
+
+## A row naming a stage it can never reach (2026-11-29)
+
+`claim-behind-provisional` -- a member's claim from behind, met by a node whose membership is provisional, refused
+with `StaleEpochIgnored` -- lists the stages Collecting, Bootstrapped, Coordinating and Reconfiguring. A provisional
+node coordinates no change (`spec/SPEC.md` §16), so it is never in Coordinating, and no case can put it there: when
+the matrix was made to case every (stage, command) pair, the pair was cased by its other rows and this one left out.
+By the same argument Reconfiguring, the other stage with changes in flight, looks unreachable too; it is yet to be
+checked. Vectors 109 and 110 exercise the row, in Collecting and Bootstrapped.
+
+The table is not wrong in what it answers -- the row never applies where it cannot -- but it says the row can apply
+where it cannot, and a reader takes the stages a row lists as the ones it is met in.
+
+**The likely form.** The stages the row can be met in, and no others: Coordinating dropped, and Reconfiguring too if
+it is unreachable as well. That is a change to `spec/matrix.json`, so a specification version of its own. Released
+vectors still pass: none meets the row in a stage it would lose.
