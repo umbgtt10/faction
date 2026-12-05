@@ -103,3 +103,39 @@ where it cannot, and a reader takes the stages a row lists as the ones it is met
 **The likely form.** The stages the row can be met in, and no others: Coordinating dropped, and Reconfiguring too if
 it is unreachable as well. That is a change to `spec/matrix.json`, so a specification version of its own. Released
 vectors still pass: none meets the row in a stage it would lose.
+
+---
+
+## Every receipt trial-steps twenty-two commands (2026-12-05)
+
+`process` answers every call with the commands admissible next, and `Stage::admissible_commands` finds them by
+stepping each of its twenty-two command templates against the stage -- a clone of the command, a step, and
+whatever the step builds -- on every call, accepted, rejected or probed alike.
+
+**Where it was measured.** IBFT moved from Faction 0.4.0 to 0.14.3 (`etheram-ibft`, branch `restructure`,
+2026-12-04). Its bootstrapping sends Faction four commands -- participation, readiness, local completion, the
+deadline -- and the outcomes did not change; the cost did. `cargo stingy4rust` over IBFT's seven-node discovery
+profile: allocations 2,979 to 7,228 (+143%), bytes allocated +29.7%, a node's peak +2.2%. Beside the repository,
+one node's discovery -- thirteen calls, a no-op observer, a counting allocator:
+
+| | allocations | bytes allocated | per call |
+|---|---|---|---|
+| 0.4.0 | 254 | 11,400 | 8 to 26 |
+| 0.14.3 | 1,076 | 44,552 | 74 to 105 |
+| 0.14.3, the list left empty | 189 | 7,856 | 3 to 20 |
+
+The last row was a throwaway prototype: `Faction::admissible` returning an empty list, nothing else changed. The
+list is 82% of what a call allocates, and without it 0.14.3 allocates less than 0.4.0 did.
+
+**What would answer it, and what each would change:**
+
+1. **The list only where it is read** -- on a refusal, where a caller needs to know what it may send instead, or
+   by a query. It changes the receipt: an accepted call's would no longer carry the list, and the specification
+   says it does.
+2. **The list without trial steps** -- what each stage admits written down rather than found by stepping,
+   checked against the trial steps by the matrix and the vectors. No receipt changes; only the cost does, as far
+   as admissibility depends on the stage and not on what the command names.
+3. **The list without an allocation** -- the twenty-two kinds as a set of bits rather than a `Vec<CommandKind>`.
+   It changes the type a receipt carries, not what it says.
+
+The owner's to decide: 1 is a specification change, 2 and 3 are not.
