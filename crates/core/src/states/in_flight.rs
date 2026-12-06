@@ -8,6 +8,7 @@ use crate::cluster_view_builder::ClusterViewBuilder;
 use crate::command::Command;
 use crate::config::Config;
 use crate::instance::peer_id::PeerId;
+use crate::lists::kept::Kept;
 use crate::outcome::Outcome;
 use crate::reconfiguration::Reconfiguration;
 use crate::stage::Stage;
@@ -29,30 +30,25 @@ impl<P: PeerId> InFlight<P> {
     // abandonment each, in the order requested.
     #[must_use]
     pub fn abandoned(&self) -> Vec<Outcome<P>> {
-        self.changes
-            .iter()
-            .map(|change| Outcome::ChangeAbandoned {
+        let mut abandoned = Vec::with_capacity(self.changes.len());
+        for change in &self.changes {
+            abandoned.push(Outcome::ChangeAbandoned {
                 reconfiguration: *change,
-            })
-            .collect()
+            });
+        }
+        abandoned
     }
 
     // The changes with the addition of `peer_id`, requested, acknowledged.
     #[must_use]
     pub fn acknowledged(&self, peer_id: P) -> Self {
-        Self {
-            changes: self
-                .changes
-                .iter()
-                .map(|change| {
-                    if *change == (Reconfiguration::AdditionRequested { peer_id }) {
-                        Reconfiguration::AdditionAcknowledged { peer_id }
-                    } else {
-                        *change
-                    }
-                })
-                .collect(),
+        let mut changes = self.changes.clone();
+        for change in &mut changes {
+            if *change == (Reconfiguration::AdditionRequested { peer_id }) {
+                *change = Reconfiguration::AdditionAcknowledged { peer_id };
+            }
         }
+        Self { changes }
     }
 
     // The awaited acknowledgement answered: refused from behind, proposed
@@ -172,13 +168,13 @@ impl<P: PeerId> InFlight<P> {
     // Every peer whose removal is in flight, in the order requested.
     #[must_use]
     pub fn removals(&self) -> Vec<P> {
-        self.changes
-            .iter()
-            .filter_map(|change| match change {
-                Reconfiguration::RemovalRequested { peer_id, .. } => Some(*peer_id),
-                _ => None,
-            })
-            .collect()
+        let mut removals = Vec::new();
+        for change in &self.changes {
+            if let Reconfiguration::RemovalRequested { peer_id, .. } = change {
+                removals.push(*peer_id);
+            }
+        }
+        removals
     }
 
     // Whether the removal of `peer_id` is in flight.
@@ -213,7 +209,11 @@ impl<P: PeerId> InFlight<P> {
     #[must_use]
     pub fn with(&self, change: Reconfiguration<P>) -> Self {
         Self {
-            changes: self.changes.iter().copied().chain([change]).collect(),
+            changes: {
+                let mut changes = self.changes.clone();
+                changes.push(change);
+                changes
+            },
         }
     }
 
@@ -222,12 +222,7 @@ impl<P: PeerId> InFlight<P> {
     pub fn without(&self, peer_id: P) -> Self {
         let ended = self.named(peer_id);
         Self {
-            changes: self
-                .changes
-                .iter()
-                .copied()
-                .filter(|change| Some(*change) != ended)
-                .collect(),
+            changes: Kept::of(&self.changes, &|change| Some(*change) != ended),
         }
     }
 }

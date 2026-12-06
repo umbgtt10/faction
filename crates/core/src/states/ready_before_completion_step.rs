@@ -26,7 +26,11 @@ impl<P: PeerId> ReadyBeforeCompletionStep<P> {
         } else {
             Self {
                 outcomes: vec![Outcome::ReadyAccepted { peer_id }],
-                collecting_peers: collecting_peers.into_iter().chain([peer_id]).collect(),
+                collecting_peers: {
+                    let mut peers = collecting_peers;
+                    peers.push(peer_id);
+                    peers
+                },
             }
         }
     }

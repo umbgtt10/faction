@@ -3,7 +3,6 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
-use core::iter::once;
 
 use crate::command::Command;
 use crate::config::Config;
@@ -109,8 +108,10 @@ impl<P: PeerId> Liveness<P> {
             self.suspicion.holds_quorum(members, quorum_policy),
             suspicion.holds_quorum(members, quorum_policy),
         );
+        let mut outcomes = vec![outcome];
+        outcomes.extend(crossing);
         (
-            once(outcome).chain(crossing).collect(),
+            outcomes,
             Self {
                 suspicion,
                 ..self.clone()

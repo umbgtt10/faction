@@ -17,8 +17,14 @@ the specification is untouched.
   the lists to what `step` answers; `P2-ADR-StateStructsBehindStageEnum` and `P1-ADR-SingleEntryPoint` are amended.
   Measured through IBFT's discovery profile: allocations 7,260 to 2,290 (-68.5%), a node's 992 to 282, bytes
   allocated -43.1%, the peaks unmoved.
+- Lists built by an iterator chain collected at each call -- each chain its own compiled copy -- are built by a
+  loop: a list one longer by a copy and a push, a filter of peers, misses or changes by `lists::kept::Kept`, one
+  loop for each kind of item, kept out of line, and the rest by loops and `retain`.
+- Measured for the boards' target (`thumbv7em-none-eabihf`), the machine instantiated as IBFT instantiates it:
+  68,721 bytes to 54,060 at the release profile's defaults (-21.3%), 35,144 to 25,584 at opt-level "s" (-27.2%).
 
 #### Added
+- `lists::kept::Kept`, the items a test keeps, in the order given, and its tests.
 - The memory tier's one call alone: a probe, of a new node and of a concluded one, and a command a concluded node
   does not admit, each making its receipt and nothing more -- the most it holds is what it answers.
 

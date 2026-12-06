@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 use alloc::vec::Vec;
-use core::iter::once;
 
 use crate::instance::peer_id::PeerId;
+use crate::lists::kept::Kept;
 use crate::members::Members;
 use crate::miss_count::MissCount;
 use crate::outcome::Outcome;
@@ -63,19 +63,9 @@ impl<P: PeerId> Suspicion<P> {
                 },
             )
         } else {
-            let forgotten = self.forgotten(peer_id);
-            (
-                Outcome::PeerSuspected { peer_id },
-                Self {
-                    suspected: forgotten
-                        .suspected
-                        .iter()
-                        .copied()
-                        .chain(once(peer_id))
-                        .collect(),
-                    ..forgotten
-                },
-            )
+            let mut suspicion = self.forgotten(peer_id);
+            suspicion.suspected.push(peer_id);
+            (Outcome::PeerSuspected { peer_id }, suspicion)
         }
     }
 
@@ -88,13 +78,15 @@ impl<P: PeerId> Suspicion<P> {
     // the order of `members`, among `members` alone.
     #[must_use]
     pub fn of_members(&self, members: &Members<P>) -> Self {
+        let mut misses = Vec::new();
+        for member in members.as_slice() {
+            if let Some(miss) = self.missed(*member) {
+                misses.push(miss);
+            }
+        }
         Self {
             suspected: members.retained(&self.suspected),
-            misses: members
-                .as_slice()
-                .iter()
-                .filter_map(|member| self.missed(*member))
-                .collect(),
+            misses,
         }
     }
 
@@ -105,33 +97,21 @@ impl<P: PeerId> Suspicion<P> {
 
     // The missed periods with `peer_id`'s now `misses`, in the members' order.
     fn counted(&self, peer_id: P, misses: usize, members: &Members<P>) -> Vec<MissCount<P>> {
-        members
-            .as_slice()
-            .iter()
-            .filter_map(|member| {
-                if *member == peer_id {
-                    Some(MissCount { peer_id, misses })
-                } else {
-                    self.missed(*member)
-                }
-            })
-            .collect()
+        let mut counted = Vec::new();
+        for member in members.as_slice() {
+            if *member == peer_id {
+                counted.push(MissCount { peer_id, misses });
+            } else if let Some(miss) = self.missed(*member) {
+                counted.push(miss);
+            }
+        }
+        counted
     }
 
     fn forgotten(&self, peer_id: P) -> Self {
         Self {
-            suspected: self
-                .suspected
-                .iter()
-                .copied()
-                .filter(|suspect| *suspect != peer_id)
-                .collect(),
-            misses: self
-                .misses
-                .iter()
-                .copied()
-                .filter(|miss| miss.peer_id != peer_id)
-                .collect(),
+            suspected: Kept::of(&self.suspected, &|suspect| *suspect != peer_id),
+            misses: Kept::of(&self.misses, &|miss| miss.peer_id != peer_id),
         }
     }
 

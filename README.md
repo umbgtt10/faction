@@ -302,7 +302,7 @@ The caller owns the network. `faction` owns the state.
 |---|---|---|
 | [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 78 rows and 130 conformance vectors in force, the released ones re-encoded at 0.8.0 as receipts and at 0.9.0 with the view's changes in flight a list, and one withdrawn | — |
 | `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 241 |
-| `crates/core/` unit tests | Each type and each step in isolation | 351 |
+| `crates/core/` unit tests | Each type and each step in isolation | 353 |
 | `validation/ladder/` | Conformance to the specification, of the model and then of the crate; every `(state, command)` pair, each case checked against the row of the decision table it names, and every pair the table names swept against it; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 325 |
 | `validation/core-validation/` | Multi-node deterministic scenarios | 39 |
 | `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop, and a call that changes nothing making its receipt and no more | 13 |
@@ -347,7 +347,7 @@ as asked, and `just chaos-replay <seed>` replays one seed with every node's log.
 |---|---|
 | Core productive LOC | ~2,550 |
 | Specification | [`spec/`](./spec/SPEC.md) 0.10.0 — its independent model and the crate answer all 130 vectors in force as written, the released ones kept as released and re-encoded twice, changing no answer, and one withdrawn to correct a defect |
-| Total tests | 2,110 |
+| Total tests | 2,112 |
 | Code coverage (productive) | 100% |
 | `(state, command)` matrix | [state_transition_matrix_tests.rs](./validation/ladder/tests/matrix/state_transition_matrix_tests.rs) |
 | Crappy functions (CRAP score) | 0 |

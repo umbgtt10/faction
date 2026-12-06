@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use crate::command::Command;
 use crate::instance::peer_id::PeerId;
+use crate::lists::kept::Kept;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Members<P: PeerId = u64> {
@@ -43,11 +44,7 @@ impl<P: PeerId> Members<P> {
     // The peers given that are members, in the order given.
     #[must_use]
     pub fn retained(&self, peers: &[P]) -> Vec<P> {
-        peers
-            .iter()
-            .copied()
-            .filter(|peer| self.is_member(*peer))
-            .collect()
+        Kept::of(peers, &|peer| self.is_member(*peer))
     }
 
     #[must_use]
@@ -65,12 +62,7 @@ impl<P: PeerId> Members<P> {
     #[must_use]
     pub fn without(&self, peer_id: P) -> Option<Self> {
         self.is_member(peer_id).then(|| Self {
-            peers: self
-                .peers
-                .iter()
-                .copied()
-                .filter(|member| *member != peer_id)
-                .collect(),
+            peers: Kept::of(&self.peers, &|member| *member != peer_id),
         })
     }
 }

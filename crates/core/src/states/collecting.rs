@@ -107,12 +107,11 @@ impl<P: PeerId> State<P> for Collecting<P> {
                 mode: Conclusion::Bootstrapped,
             });
             Some((
-                membership
-                    .outcomes()
-                    .iter()
-                    .cloned()
-                    .chain(conclusion)
-                    .collect(),
+                {
+                    let mut outcomes = membership.outcomes().to_vec();
+                    outcomes.extend(conclusion);
+                    outcomes
+                },
                 Self::new(
                     membership.members().clone(),
                     membership.quorum_policy(),
