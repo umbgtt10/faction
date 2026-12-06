@@ -5,4 +5,5 @@ mod conclusion_sequence_tests;
 mod counting_allocator_tests;
 mod liveness_sequence_tests;
 mod reconfiguration_sequence_tests;
+mod single_call_tests;
 mod support;

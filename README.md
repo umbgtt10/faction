@@ -22,7 +22,7 @@ that answers the question deterministically and observably.
 
 **Bootstrapping and all six phases are built** (2026-11-17): dynamic joining, failure detection, single-node
 addition, single-node removal, epochs and rejoin, and concurrent changes, conformant to version 0.10.0 of the
-specification in [`spec/`](spec/SPEC.md). Version 0.14.3 is on [crates.io](https://crates.io/crates/faction).
+specification in [`spec/`](spec/SPEC.md). Version 0.15.0 is on [crates.io](https://crates.io/crates/faction).
 
 ---
 
@@ -223,7 +223,7 @@ helpers asked, and the threshold it is created with.
 
 ```toml
 [dependencies]
-faction = "0.14"
+faction = "0.15"
 ```
 
 ```rust
@@ -302,10 +302,10 @@ The caller owns the network. `faction` owns the state.
 |---|---|---|
 | [`spec/`](./spec/SPEC.md) | The normative specification: a decision table of 78 rows and 130 conformance vectors in force, the released ones re-encoded at 0.8.0 as receipts and at 0.9.0 with the view's changes in flight a list, and one withdrawn | — |
 | `crates/spec-model/` | The specification's independent model: its decision table read and interpreted, depending on nothing of the crate | 241 |
-| `crates/core/` unit tests | Each type and each step in isolation | 351 |
+| `crates/core/` unit tests | Each type and each step in isolation | 353 |
 | `validation/ladder/` | Conformance to the specification, of the model and then of the crate; every `(state, command)` pair, each case checked against the row of the decision table it names, and every pair the table names swept against it; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 325 |
 | `validation/core-validation/` | Multi-node deterministic scenarios | 39 |
-| `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop | 10 |
+| `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop, and a call that changes nothing making its receipt and no more | 13 |
 | `crates/protocol/` | Message translation and protocol runtime, the newcomer and the probe relay among it | 124 |
 | `validation/protocol-validation/` | Convergence sweeps across cluster/quorum sizes, an addition under loss, liveness with time passing at a test's word, removal, and epochs and rejoin | 198 |
 | `validation/system-tests/` convergence | Bootstrapping across spawn/transport | 20 |
@@ -347,14 +347,14 @@ as asked, and `just chaos-replay <seed>` replays one seed with every node's log.
 |---|---|
 | Core productive LOC | ~2,550 |
 | Specification | [`spec/`](./spec/SPEC.md) 0.10.0 — its independent model and the crate answer all 130 vectors in force as written, the released ones kept as released and re-encoded twice, changing no answer, and one withdrawn to correct a defect |
-| Total tests | 2,107 |
+| Total tests | 2,112 |
 | Code coverage (productive) | 100% |
 | `(state, command)` matrix | [state_transition_matrix_tests.rs](./validation/ladder/tests/matrix/state_transition_matrix_tests.rs) |
 | Crappy functions (CRAP score) | 0 |
 | Unsafe code | 0 — enforced by `#![forbid(unsafe_code)]` |
 | `no_std` | Verified on `thumbv7em-none-eabihf` |
 | System test combinations | 10 (Task/Thread/Process × Memory/Channels/TCP/gRPC) |
-| Published | [crates.io](https://crates.io/crates/faction) 0.14.3 |
+| Published | [crates.io](https://crates.io/crates/faction) 0.15.0 |
 
 ---
 

@@ -173,7 +173,7 @@ fn admissible_commands_bootstrapped_returns_participation_joins_an_addition_a_co
     let stage = bootstrapped();
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
     assert_eq!(
@@ -204,7 +204,7 @@ fn admissible_commands_collecting_returns_all_but_its_completion_and_a_concluded
     let stage = collecting();
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
     assert_eq!(
@@ -231,10 +231,10 @@ fn admissible_commands_coordinating_returns_what_reconfiguring_admits_and_both_r
     let stage = coordinating();
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
-    let reconfiguring = reconfiguring().admissible_commands(&config(), 0);
+    let reconfiguring = reconfiguring().admissible_commands();
     let requests = [
         CommandKind::AdditionRequested,
         CommandKind::RemovalRequested,
@@ -257,7 +257,7 @@ fn admissible_commands_initial_returns_all_but_the_deadline_and_a_concluded_node
     let stage = initial();
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
     assert_eq!(
@@ -284,7 +284,7 @@ fn admissible_commands_pinging_returns_all_but_a_concluded_node_s_own() {
     let stage = pinging();
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
     assert_eq!(admissible, every_command_but_a_concluded_node_s_own());
@@ -297,7 +297,7 @@ fn admissible_commands_reconfiguring_returns_what_a_concluded_node_admits_but_an
     let stage = reconfiguring();
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
     assert_eq!(
@@ -329,7 +329,7 @@ fn admissible_commands_removed_returns_a_membership_and_a_probe() {
     let stage = Stage::Removed(Removed::new(0, members(), QuorumPolicy::new(4)));
 
     // Act
-    let admissible = stage.admissible_commands(&config(), 0);
+    let admissible = stage.admissible_commands();
 
     // Assert
     assert_eq!(

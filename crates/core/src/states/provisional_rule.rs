@@ -41,19 +41,17 @@ impl<P: PeerId> ProvisionalRule<P> {
         if !self.provisional {
             return outcomes;
         }
-        let refused: Vec<P> = outcomes
-            .iter()
-            .filter_map(|outcome| match outcome {
-                Outcome::StaleEpochIgnored { peer_id, .. } => Some(*peer_id),
-                _ => None,
-            })
-            .collect();
-        outcomes
-            .into_iter()
-            .filter(|outcome| {
-                !matches!(outcome, Outcome::SendMembership { peer_id } if refused.contains(peer_id))
-            })
-            .collect()
+        let mut refused = Vec::new();
+        for outcome in &outcomes {
+            if let Outcome::StaleEpochIgnored { peer_id, .. } = outcome {
+                refused.push(*peer_id);
+            }
+        }
+        let mut answered = outcomes;
+        answered.retain(|outcome| {
+            !matches!(outcome, Outcome::SendMembership { peer_id } if refused.contains(peer_id))
+        });
+        answered
     }
 
     // The answer a provisional node gives a change it is asked to coordinate,

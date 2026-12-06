@@ -77,10 +77,11 @@ impl<P: PeerId> State<P> for Reconfiguring<P> {
                 epoch: adopted,
             } => {
                 let (outcomes, concluded) = self.concluded.changed(
-                    vec![Outcome::MembershipAdopted { epoch: adopted }]
-                        .into_iter()
-                        .chain(self.in_flight.abandoned())
-                        .collect(),
+                    {
+                        let mut outcomes = vec![Outcome::MembershipAdopted { epoch: adopted }];
+                        outcomes.extend(self.in_flight.abandoned());
+                        outcomes
+                    },
                     &Members::new(members),
                     QuorumPolicy::new(required_count),
                 );

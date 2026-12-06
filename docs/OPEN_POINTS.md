@@ -132,10 +132,14 @@ list is 82% of what a call allocates, and without it 0.14.3 allocates less than 
 1. **The list only where it is read** -- on a refusal, where a caller needs to know what it may send instead, or
    by a query. It changes the receipt: an accepted call's would no longer carry the list, and the specification
    says it does.
-2. **The list without trial steps** -- what each stage admits written down rather than found by stepping,
-   checked against the trial steps by the matrix and the vectors. No receipt changes; only the cost does, as far
-   as admissibility depends on the stage and not on what the command names.
+2. **The list without trial steps -- built (2026-12-06, the owner's word; unreleased, see the changelog).** What
+   each stage admits written down rather than found by stepping, checked against the steps by the exhaustive
+   matrix's invariant test, the stage tests, the matrix and the vectors. No receipt changes; only the cost does.
+   Admissibility turned out to depend on the stage alone, as §5 says: a node at its bound is `Reconfiguring`, below
+   it `Coordinating`. Measured through IBFT's discovery profile: allocations 7,260 to 2,290 (-68.5%), bytes
+   allocated -43.1%, a node's 992 to 282; the peaks unmoved. A call now allocates one list, its stage's copied.
 3. **The list without an allocation** -- the twenty-two kinds as a set of bits rather than a `Vec<CommandKind>`.
    It changes the type a receipt carries, not what it says.
 
-The owner's to decide: 1 is a specification change, 2 and 3 are not.
+Left open, the owner's to decide: 1, a specification change, and 3, which would take the one list a call still
+allocates. 2 is built.

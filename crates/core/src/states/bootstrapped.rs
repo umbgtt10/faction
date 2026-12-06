@@ -139,7 +139,11 @@ impl<P: PeerId> Bootstrapped<P> {
             self.liveness.holds_quorum(members, quorum_policy),
         );
         (
-            outcomes.into_iter().chain(crossing).collect(),
+            {
+                let mut outcomes = outcomes;
+                outcomes.extend(crossing);
+                outcomes
+            },
             Self {
                 members: members.clone(),
                 quorum_policy,

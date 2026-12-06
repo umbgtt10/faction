@@ -5,6 +5,34 @@ release since names the version it conforms to.
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-06
+
+### Published on crates.io
+
+The books' space, for the boards: what a call allocates, and the machine's code. Nothing a receipt says changes:
+conforms to the specification's version 0.10.0, its 130 vectors in force answered alike. The minor version moves
+because `Stage::admissible_commands()` takes nothing now.
+
+#### Changed
+- **Breaking:** `Stage::admissible_commands()` takes nothing. A stage's admissible commands are written down, one
+  list a stage, as the specification's §5 writes them and in the kinds' order, and a call copies its stage's list --
+  where every call, accepted, rejected or probed, stepped the stage on one command of every kind, twenty-two clones
+  and twenty-two steps, to find them: the open point "Every receipt trial-steps twenty-two commands", its second
+  answer. The invariant test of the exhaustive matrix, which steps every command in every state it reaches, holds
+  the lists to what `step` answers; `P2-ADR-StateStructsBehindStageEnum` and `P1-ADR-SingleEntryPoint` are amended.
+  Measured through IBFT's discovery profile: allocations 7,260 to 2,290 (-68.5%), a node's 992 to 282, bytes
+  allocated -43.1%, the peaks unmoved.
+- Lists built by an iterator chain collected at each call -- each chain its own compiled copy -- are built by a
+  loop: a list one longer by a copy and a push, a filter of peers, misses or changes by `lists::kept::Kept`, one
+  loop for each kind of item, kept out of line, and the rest by loops and `retain`.
+- Measured for the boards' target (`thumbv7em-none-eabihf`), the machine instantiated as IBFT instantiates it:
+  68,721 bytes to 54,060 at the release profile's defaults (-21.3%), 35,144 to 25,584 at opt-level "s" (-27.2%).
+
+#### Added
+- `lists::kept::Kept`, the items a test keeps, in the order given, and its tests.
+- The memory tier's one call alone: a probe, of a new node and of a concluded one, and a command a concluded node
+  does not admit, each making its receipt and nothing more -- the most it holds is what it answers.
+
 ## [0.14.3] — 2026-11-29
 
 ### Published on crates.io

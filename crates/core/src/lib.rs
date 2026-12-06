@@ -194,6 +194,7 @@ pub mod conclusion;
 pub mod config;
 pub mod faction;
 pub mod instance;
+pub mod lists;
 pub mod members;
 pub mod miss_count;
 pub mod observer;

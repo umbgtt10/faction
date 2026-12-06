@@ -4,7 +4,6 @@
 use crate::instance::peer_id::PeerId;
 use alloc::boxed::Box;
 use alloc::vec;
-use alloc::vec::Vec;
 
 use crate::cluster_view::ClusterView;
 use crate::cluster_view_builder::ClusterViewBuilder;
@@ -66,16 +65,13 @@ impl<P: PeerId> Faction<P> {
         receipt
     }
 
-    fn admissible(&self) -> Vec<CommandKind> {
-        self.stage
-            .admissible_commands(&self.config, self.cluster_view.epoch())
-    }
-
     // The node's epoch is its view's, and so is whether its membership is
     // provisional: an accepted command moves each as its rule says, before
     // the stage shows itself; a provisional node sends no membership, and a
-    // change it is asked to coordinate it refuses, its stage kept.
+    // change it is asked to coordinate it refuses, its stage kept. Whether the
+    // command is a probe is its kind, asked of every command alike.
     fn answer(&mut self, command: &Command<P>) -> ProcessResult<P> {
+        let probed = command.kind() == CommandKind::Probe;
         let epoch = self.cluster_view.epoch();
         let provisional =
             ProvisionalRule::new(self.config.peer_id(), self.cluster_view.is_provisional());
@@ -95,17 +91,17 @@ impl<P: PeerId> Faction<P> {
                 self.cluster_view = self.stage.cluster_view(&moved);
                 ProcessResult::Accepted {
                     cluster_view: self.cluster_view.clone(),
-                    admissible: self.admissible(),
+                    admissible: self.stage.admissible_commands(),
                     outcomes,
                 }
             }
-            None if command.kind() == CommandKind::Probe => ProcessResult::Probed {
+            None if probed => ProcessResult::Probed {
                 cluster_view: self.cluster_view.clone(),
-                admissible: self.admissible(),
+                admissible: self.stage.admissible_commands(),
             },
             None => ProcessResult::Rejected {
                 cluster_view: self.cluster_view.clone(),
-                admissible: self.admissible(),
+                admissible: self.stage.admissible_commands(),
             },
         }
     }

@@ -9,6 +9,7 @@ use crate::cluster_view_builder::ClusterViewBuilder;
 use crate::command::Command;
 use crate::config::Config;
 use crate::instance::peer_id::PeerId;
+use crate::lists::kept::Kept;
 use crate::members::Members;
 use crate::outcome::Outcome;
 use crate::peer_state::PeerState;
@@ -84,14 +85,9 @@ impl<P: PeerId> State<P> for Removed<P> {
     }
 
     fn cluster_view(&self, previous: &ClusterView<P>) -> ClusterView<P> {
-        let members = Members::new(
-            self.members
-                .as_slice()
-                .iter()
-                .copied()
-                .filter(|member| *member != self.peer_id)
-                .collect(),
-        );
+        let members = Members::new(Kept::of(self.members.as_slice(), &|member| {
+            *member != self.peer_id
+        }));
         ClusterViewBuilder::from_view(previous)
             .with_peer_state(PeerState::Removed)
             .with_pinging_peers(members.retained(previous.pinging_peers()))
