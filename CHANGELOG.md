@@ -5,8 +5,13 @@ release since names the version it conforms to.
 
 ## [Unreleased]
 
-The books' space, for the boards: what a call allocates, and the machine's code. Nothing a receipt says changes;
-the specification is untouched.
+## [0.15.0] — 2026-12-06
+
+### Published on crates.io
+
+The books' space, for the boards: what a call allocates, and the machine's code. Nothing a receipt says changes:
+conforms to the specification's version 0.10.0, its 130 vectors in force answered alike. The minor version moves
+because `Stage::admissible_commands()` takes nothing now.
 
 #### Changed
 - **Breaking:** `Stage::admissible_commands()` takes nothing. A stage's admissible commands are written down, one
