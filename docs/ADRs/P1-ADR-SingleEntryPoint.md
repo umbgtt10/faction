@@ -1,7 +1,7 @@
 # P1-ADR-SingleEntryPoint
 
 - **Status:** Accepted; amended 2026-11-17 — the answer a numbered receipt; amended 2026-11-18 — the admissible
-  commands listed by kind
+  commands listed by kind; amended 2026-12-06 — the admissible commands written down
 - **Date:** 2026-07-19
 - **Priority:** P1 (derived)
 - **Phase:** cross-cutting
@@ -36,8 +36,10 @@ Rejected: duplicates the state-gating logic in two places and lets them drift.
 
 ## Consequences
 Consumers branch on three result variants. `Stage::admissible_commands()` is
-computed from what `step` answers rather than declared beside it, so a state's
-self-description cannot drift from what it steps on.
+written down beside `step`, the specification's §5 one list a stage, and held to
+what `step` answers by the invariant test below, so a state's self-description
+drifting from what it steps on fails the build; until 2026-12-06 it was computed by
+stepping on a command of every kind (`P2-ADR-StateStructsBehindStageEnum`).
 
 ## Enforcement
 Every transition's admissible set is asserted against its expected value in

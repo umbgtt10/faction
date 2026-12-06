@@ -305,7 +305,7 @@ The caller owns the network. `faction` owns the state.
 | `crates/core/` unit tests | Each type and each step in isolation | 351 |
 | `validation/ladder/` | Conformance to the specification, of the model and then of the crate; every `(state, command)` pair, each case checked against the row of the decision table it names, and every pair the table names swept against it; properties over random command sequences, the crate against the model among them under bounds of one to three, liveness's invariants, removal's, the epoch's and the changes in flight's, and peer ids renamed answering alike; logs replayed | 325 |
 | `validation/core-validation/` | Multi-node deterministic scenarios | 39 |
-| `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop | 10 |
+| `validation/memory/` | A counting allocator: a conclusion holding more for more peers and nothing for duplicates and probes, a thousand probe periods and a hundred membership changes holding what one does, nothing after a drop, and a call that changes nothing making its receipt and no more | 13 |
 | `crates/protocol/` | Message translation and protocol runtime, the newcomer and the probe relay among it | 124 |
 | `validation/protocol-validation/` | Convergence sweeps across cluster/quorum sizes, an addition under loss, liveness with time passing at a test's word, removal, and epochs and rejoin | 198 |
 | `validation/system-tests/` convergence | Bootstrapping across spawn/transport | 20 |
@@ -347,7 +347,7 @@ as asked, and `just chaos-replay <seed>` replays one seed with every node's log.
 |---|---|
 | Core productive LOC | ~2,550 |
 | Specification | [`spec/`](./spec/SPEC.md) 0.10.0 — its independent model and the crate answer all 130 vectors in force as written, the released ones kept as released and re-encoded twice, changing no answer, and one withdrawn to correct a defect |
-| Total tests | 2,107 |
+| Total tests | 2,110 |
 | Code coverage (productive) | 100% |
 | `(state, command)` matrix | [state_transition_matrix_tests.rs](./validation/ladder/tests/matrix/state_transition_matrix_tests.rs) |
 | Crappy functions (CRAP score) | 0 |

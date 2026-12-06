@@ -21,6 +21,111 @@ use crate::states::reconfiguring::Reconfiguring;
 use crate::states::removed::Removed;
 use crate::types::Epoch;
 
+// What each stage admits, as §5 writes it down, each in the kinds' order --
+// `Probe` in every one.
+const INITIAL: [CommandKind; 11] = [
+    CommandKind::ParticipationObserved,
+    CommandKind::ReadyObserved,
+    CommandKind::LocalParticipationCompleted,
+    CommandKind::JoinRequested,
+    CommandKind::JoinApproved,
+    CommandKind::JoinRejected,
+    CommandKind::AdditionCommitted,
+    CommandKind::RemovalCommitted,
+    CommandKind::RequiredCountChanged,
+    CommandKind::MembershipReceived,
+    CommandKind::Probe,
+];
+
+const PINGING: [CommandKind; 12] = [
+    CommandKind::ParticipationObserved,
+    CommandKind::ReadyObserved,
+    CommandKind::LocalParticipationCompleted,
+    CommandKind::DeadlineExpired,
+    CommandKind::JoinRequested,
+    CommandKind::JoinApproved,
+    CommandKind::JoinRejected,
+    CommandKind::AdditionCommitted,
+    CommandKind::RemovalCommitted,
+    CommandKind::RequiredCountChanged,
+    CommandKind::MembershipReceived,
+    CommandKind::Probe,
+];
+
+const COLLECTING: [CommandKind; 11] = [
+    CommandKind::ParticipationObserved,
+    CommandKind::ReadyObserved,
+    CommandKind::DeadlineExpired,
+    CommandKind::JoinRequested,
+    CommandKind::JoinApproved,
+    CommandKind::JoinRejected,
+    CommandKind::AdditionCommitted,
+    CommandKind::RemovalCommitted,
+    CommandKind::RequiredCountChanged,
+    CommandKind::MembershipReceived,
+    CommandKind::Probe,
+];
+
+const BOOTSTRAPPED: [CommandKind; 15] = [
+    CommandKind::ParticipationObserved,
+    CommandKind::JoinRequested,
+    CommandKind::JoinApproved,
+    CommandKind::JoinRejected,
+    CommandKind::AdditionRequested,
+    CommandKind::AdditionCommitted,
+    CommandKind::RemovalRequested,
+    CommandKind::RemovalCommitted,
+    CommandKind::RequiredCountChanged,
+    CommandKind::MembershipReceived,
+    CommandKind::ProbeDue,
+    CommandKind::PeerHeard,
+    CommandKind::ProbeMissed,
+    CommandKind::IndirectProbesMissed,
+    CommandKind::Probe,
+];
+
+const COORDINATING: [CommandKind; 18] = [
+    CommandKind::ParticipationObserved,
+    CommandKind::JoinRequested,
+    CommandKind::JoinRejected,
+    CommandKind::AdditionRequested,
+    CommandKind::MembershipAcknowledged,
+    CommandKind::AdditionCommitted,
+    CommandKind::AdditionAborted,
+    CommandKind::RemovalRequested,
+    CommandKind::RemovalCommitted,
+    CommandKind::RemovalAborted,
+    CommandKind::ProposalDeclined,
+    CommandKind::RequiredCountChanged,
+    CommandKind::MembershipReceived,
+    CommandKind::ProbeDue,
+    CommandKind::PeerHeard,
+    CommandKind::ProbeMissed,
+    CommandKind::IndirectProbesMissed,
+    CommandKind::Probe,
+];
+
+const RECONFIGURING: [CommandKind; 16] = [
+    CommandKind::ParticipationObserved,
+    CommandKind::JoinRequested,
+    CommandKind::JoinRejected,
+    CommandKind::MembershipAcknowledged,
+    CommandKind::AdditionCommitted,
+    CommandKind::AdditionAborted,
+    CommandKind::RemovalCommitted,
+    CommandKind::RemovalAborted,
+    CommandKind::ProposalDeclined,
+    CommandKind::RequiredCountChanged,
+    CommandKind::MembershipReceived,
+    CommandKind::ProbeDue,
+    CommandKind::PeerHeard,
+    CommandKind::ProbeMissed,
+    CommandKind::IndirectProbesMissed,
+    CommandKind::Probe,
+];
+
+const REMOVED: [CommandKind; 2] = [CommandKind::MembershipReceived, CommandKind::Probe];
+
 #[derive(Clone)]
 pub enum Stage<P: PeerId = u64> {
     Initial(Initial<P>),
@@ -33,16 +138,23 @@ pub enum Stage<P: PeerId = u64> {
 }
 
 impl<P: PeerId> Stage<P> {
+    // The commands the stage admits, as §5 writes them down: read off the
+    // stage, never found by stepping the stage on a command of every kind.
     #[must_use]
-    pub fn admissible_commands(&self, config: &Config<P>, epoch: Epoch) -> Vec<CommandKind> {
-        Self::templates(config.peer_id())
-            .into_iter()
-            .filter(|command| {
-                command.kind() == CommandKind::Probe
-                    || self.step(command.clone(), config, epoch).is_some()
-            })
-            .map(|command| command.kind())
-            .collect()
+    pub fn admissible_commands(&self) -> Vec<CommandKind> {
+        self.admitted().to_vec()
+    }
+
+    fn admitted(&self) -> &'static [CommandKind] {
+        match self {
+            Self::Initial(_) => &INITIAL,
+            Self::Pinging(_) => &PINGING,
+            Self::Collecting(_) => &COLLECTING,
+            Self::Bootstrapped(_) => &BOOTSTRAPPED,
+            Self::Coordinating(_) => &COORDINATING,
+            Self::Reconfiguring(_) => &RECONFIGURING,
+            Self::Removed(_) => &REMOVED,
+        }
     }
 
     fn current(&self) -> &dyn State<P> {
@@ -55,45 +167,6 @@ impl<P: PeerId> Stage<P> {
             Self::Reconfiguring(reconfiguring) => reconfiguring,
             Self::Removed(removed) => removed,
         }
-    }
-
-    // One command of every kind, the node's own peer id in every one that
-    // names a peer: what `admissible_commands` asks each stage to step on.
-    fn templates(peer_id: P) -> [Command<P>; 22] {
-        [
-            Command::ParticipationObserved { peer_id, epoch: 0 },
-            Command::ReadyObserved { peer_id, epoch: 0 },
-            Command::LocalParticipationCompleted,
-            Command::DeadlineExpired,
-            Command::JoinRequested { peer_id },
-            Command::JoinApproved { peer_id },
-            Command::JoinRejected { peer_id },
-            Command::AdditionRequested { peer_id },
-            Command::MembershipAcknowledged { peer_id, epoch: 0 },
-            Command::AdditionCommitted { peer_id, epoch: 0 },
-            Command::AdditionAborted { peer_id },
-            Command::RemovalRequested {
-                peer_id,
-                leaves: None,
-            },
-            Command::RemovalCommitted { peer_id, epoch: 0 },
-            Command::RemovalAborted { peer_id },
-            Command::ProposalDeclined { peer_id, epoch: 0 },
-            Command::RequiredCountChanged {
-                required_count: 0,
-                epoch: 0,
-            },
-            Command::MembershipReceived {
-                members: Vec::new(),
-                required_count: 0,
-                epoch: 0,
-            },
-            Command::ProbeDue,
-            Command::PeerHeard { peer_id },
-            Command::ProbeMissed { peer_id },
-            Command::IndirectProbesMissed { peer_id },
-            Command::Probe,
-        ]
     }
 }
 

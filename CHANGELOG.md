@@ -5,6 +5,23 @@ release since names the version it conforms to.
 
 ## [Unreleased]
 
+The books' space, for the boards: what a call allocates, and the machine's code. Nothing a receipt says changes;
+the specification is untouched.
+
+#### Changed
+- **Breaking:** `Stage::admissible_commands()` takes nothing. A stage's admissible commands are written down, one
+  list a stage, as the specification's §5 writes them and in the kinds' order, and a call copies its stage's list --
+  where every call, accepted, rejected or probed, stepped the stage on one command of every kind, twenty-two clones
+  and twenty-two steps, to find them: the open point "Every receipt trial-steps twenty-two commands", its second
+  answer. The invariant test of the exhaustive matrix, which steps every command in every state it reaches, holds
+  the lists to what `step` answers; `P2-ADR-StateStructsBehindStageEnum` and `P1-ADR-SingleEntryPoint` are amended.
+  Measured through IBFT's discovery profile: allocations 7,260 to 2,290 (-68.5%), a node's 992 to 282, bytes
+  allocated -43.1%, the peaks unmoved.
+
+#### Added
+- The memory tier's one call alone: a probe, of a new node and of a concluded one, and a command a concluded node
+  does not admit, each making its receipt and nothing more -- the most it holds is what it answers.
+
 ## [0.14.3] — 2026-11-29
 
 ### Published on crates.io
