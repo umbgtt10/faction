@@ -8,8 +8,8 @@ use faction_system_tests::infra::transport::wire_codec::WireCodec;
 use faction_system_tests::traits::pause::Pause;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread::yield_now;
 use std::time::Duration;
 
@@ -49,7 +49,7 @@ fn messages_of_two_frames_delivered_at_once_returns_both_in_order() {
     ]
     .concat();
     reader.write_all(&frames).unwrap();
-    let mut connection = Connection::new(writer);
+    let mut connection = Connection::new(writer, Arc::new(ThreadPause));
 
     // Act
     let mut messages = Vec::new();
@@ -74,14 +74,14 @@ fn write_of_more_than_a_socket_holds_waits_and_completes() {
     // Arrange
     let (writer, reader) = connected();
     reader.set_nonblocking(true).unwrap();
-    let pause = DrainingPause {
+    let pause = Arc::new(DrainingPause {
         reader: Mutex::new(reader),
         pauses: AtomicUsize::new(0),
-    };
-    let mut connection = Connection::new(writer);
+    });
+    let mut connection = Connection::new(writer, pause.clone());
 
     // Act
-    let written = connection.write(&vec![0u8; MORE_THAN_A_SOCKET_HOLDS], &pause);
+    let written = connection.write(&vec![0u8; MORE_THAN_A_SOCKET_HOLDS]);
 
     // Assert
     assert!(written);
@@ -93,10 +93,10 @@ fn write_to_a_peer_that_has_closed_returns_false() {
     // Arrange
     let (writer, reader) = connected();
     drop(reader);
-    let mut connection = Connection::new(writer);
+    let mut connection = Connection::new(writer, Arc::new(ThreadPause));
 
     // Act
-    let written = connection.write(&vec![0u8; MORE_THAN_A_SOCKET_HOLDS], &ThreadPause);
+    let written = connection.write(&vec![0u8; MORE_THAN_A_SOCKET_HOLDS]);
 
     // Assert
     assert!(!written);

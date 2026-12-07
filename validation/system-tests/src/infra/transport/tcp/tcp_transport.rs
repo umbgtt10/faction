@@ -85,7 +85,9 @@ impl TcpTransport {
                 match incoming {
                     Ok(stream) => {
                         stream.set_nonblocking(true).unwrap();
-                        ib.lock().unwrap().push(Connection::new(stream));
+                        ib.lock()
+                            .unwrap()
+                            .push(Connection::new(stream, thread_pause.clone()));
                     }
                     Err(_) => {
                         thread_pause.pause(Duration::from_millis(1));
@@ -139,7 +141,9 @@ impl TcpTransport {
                     }
                 };
                 stream.set_nonblocking(true).unwrap();
-                transport.outbound.insert(pid, Connection::new(stream));
+                transport
+                    .outbound
+                    .insert(pid, Connection::new(stream, pause.clone()));
             }
         }
 
@@ -165,16 +169,16 @@ impl TcpTransport {
         if let Some(addr) = addr {
             if let Ok(stream) = TcpStream::connect(addr) {
                 stream.set_nonblocking(true).unwrap();
-                self.outbound.insert(to, Connection::new(stream));
+                self.outbound
+                    .insert(to, Connection::new(stream, self.pause.clone()));
             }
         }
     }
 
     fn write_to(&mut self, to: u64, data: &[u8]) -> bool {
-        let pause = self.pause.clone();
         self.outbound
             .get_mut(&to)
-            .is_some_and(|connection| connection.write(data, pause.as_ref()))
+            .is_some_and(|connection| connection.write(data))
     }
 }
 

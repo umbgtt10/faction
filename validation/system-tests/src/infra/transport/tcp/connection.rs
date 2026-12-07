@@ -5,6 +5,7 @@ use faction_protocol::transport_message::TransportMessage;
 use std::io::{ErrorKind, Read, Write};
 use std::iter::from_fn;
 use std::net::TcpStream;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::infra::transport::frame_buffer::FrameBuffer;
@@ -19,14 +20,16 @@ const CHUNK: usize = 64;
 pub struct Connection {
     stream: TcpStream,
     frames: FrameBuffer,
+    pause: Arc<dyn Pause>,
 }
 
 impl Connection {
     #[must_use]
-    pub fn new(stream: TcpStream) -> Self {
+    pub fn new(stream: TcpStream, pause: Arc<dyn Pause>) -> Self {
         Self {
             stream,
             frames: FrameBuffer::new(),
+            pause,
         }
     }
 
@@ -45,14 +48,14 @@ impl Connection {
             .collect()
     }
 
-    pub fn write(&mut self, data: &[u8], pause: &dyn Pause) -> bool {
+    pub fn write(&mut self, data: &[u8]) -> bool {
         let mut written = 0;
         while written < data.len() {
             match self.stream.write(&data[written..]) {
                 Ok(0) => return false,
                 Ok(n) => written += n,
                 Err(ref e) if e.kind() == ErrorKind::WouldBlock => {
-                    pause.pause(Duration::from_millis(1));
+                    self.pause.pause(Duration::from_millis(1));
                 }
                 Err(_) => return false,
             }
