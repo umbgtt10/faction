@@ -1,0 +1,8 @@
+# House test rules -- the tests, and what they reach -- enforced by
+# `cargo shuck4rust` in stage 2, right behind grout4rust. They were stern4rust's own until
+# it split into three tools at 0.28; each tool reads its own file.
+#
+# The gRPC code tonic-build writes is regenerated on every build and never
+# edited by hand, as stern4rust.toml says.
+[package.faction-system-tests]
+exclude = ["**/generated/**"]

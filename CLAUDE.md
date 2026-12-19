@@ -49,6 +49,8 @@ code. It runs, in this order:
 | gate | asks |
 |---|---|
 | `cargo stern4rust` | do the house coding rules hold, in every package (`stern4rust.toml`) |
+| `cargo grout4rust` | do the house design rules hold, in every package (`grout4rust.toml`) |
+| `cargo shuck4rust` | do the house test rules hold, in every package (`shuck4rust.toml`) |
 | `cargo dry4rust` | did this change add duplicated code to the library's source (`dry4rust.toml`, floor 10 nodes, as beggar's and cartel's, against `dry4rust-baseline.json`: the nine groups there when the floor came down, one-line accessors most of them; re-record only to drop groups that are gone, at the same floor, or, at the owner's word, to admit a one-line accessor whose shape a type's API dictates -- as `ClusterView::reconfigurations` was, at 0.9.0, and `Protocol::request_removal`, a one-line forwarder `Command::RemovalRequested`'s two fields shape as `Protocol::decline`'s, at 0.10.0: `cargo dry4rust --path "$PWD" --min-nodes 10 --baseline "$PWD/dry4rust-baseline.json" baseline`) |
 | `cargo crap4rust` | is any function of the library -- `faction`, `faction-protocol`, `faction-spec-model` -- complex and untested (threshold 15) |
 | `cargo llvm-cov` | is every line, region and function of the library covered, the ladder's tiers counted |
@@ -86,6 +88,8 @@ word.
 `cargo install slotgate`
 `cargo install cargo-llvm-cov`
 `cargo install cargo-stern4rust`
+`cargo install cargo-grout4rust`
+`cargo install cargo-shuck4rust`
 `cargo install cargo-dry4rust`
 `cargo install cargo-crap4rust`
 `cargo install cargo-twin4rust`
