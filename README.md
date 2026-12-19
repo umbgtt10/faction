@@ -415,6 +415,8 @@ machinery. They drive these tools, each installed once from crates.io:
 | [`just`](https://crates.io/crates/just) | Runs the two stages | `cargo install just` |
 | [`slotgate`](https://crates.io/crates/slotgate) | Stage 1 runs the system tests as bounded-parallel per-test processes (a disjoint port range per slot) instead of a serial `--test-threads=1` pass | `cargo install slotgate` |
 | [`cargo-stern4rust`](https://crates.io/crates/cargo-stern4rust) | Stage 2 checks the house coding rules in every package | `cargo install cargo-stern4rust` |
+| [`cargo-grout4rust`](https://crates.io/crates/cargo-grout4rust) | Stage 2 checks the house design rules in every package | `cargo install cargo-grout4rust` |
+| [`cargo-shuck4rust`](https://crates.io/crates/cargo-shuck4rust) | Stage 2 checks the house test rules in every package | `cargo install cargo-shuck4rust` |
 | [`cargo-dry4rust`](https://crates.io/crates/cargo-dry4rust) | Stage 2 refuses duplicated code in `core` and `protocol` | `cargo install cargo-dry4rust` |
 | [`cargo-crap4rust`](https://crates.io/crates/cargo-crap4rust) | Stage 2 scores CRAP (Change Risk Anti-Patterns) complexity over `core` and `protocol` | `cargo install cargo-crap4rust` |
 | [`cargo-llvm-cov`](https://crates.io/crates/cargo-llvm-cov) | Stage 2 requires every line, region and function of `core` and `protocol` covered | `cargo install cargo-llvm-cov` |

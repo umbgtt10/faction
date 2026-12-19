@@ -1,0 +1,8 @@
+# House design rules -- how a dependency comes in, and what a type lets out -- enforced by
+# `cargo grout4rust` in stage 2, right behind stern4rust. They were stern4rust's own until
+# it split into three tools at 0.28; each tool reads its own file.
+#
+# The gRPC code tonic-build writes is regenerated on every build and never
+# edited by hand, as stern4rust.toml says.
+[package.faction-system-tests]
+exclude = ["**/generated/**"]

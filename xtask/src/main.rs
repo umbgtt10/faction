@@ -7,7 +7,9 @@ use serge4rust::gates::crap_gate::CrapGate;
 use serge4rust::gates::deny_gate::DenyGate;
 use serge4rust::gates::dry_gate::DryGate;
 use serge4rust::gates::gate::Gate;
+use serge4rust::gates::grout_gate::GroutGate;
 use serge4rust::gates::iceberg_gate::IcebergGate;
+use serge4rust::gates::shuck_gate::ShuckGate;
 use serge4rust::gates::stage::Stage;
 use serge4rust::gates::stern_gate::SternGate;
 use serge4rust::gates::twin_gate::TwinGate;
@@ -132,7 +134,11 @@ fn stage2() -> Result<&'static str, String> {
 
     // The house rules reach every package, the crate that runs the gates
     // among them.
-    let stern = SternGate::new(&runner, manifest_path.clone(), every_package);
+    let stern = SternGate::new(&runner, manifest_path.clone(), every_package.clone());
+    // Right behind stern4rust and on the same packages, the design rules and
+    // the test rules: stern4rust's own until it split into three tools at 0.28.
+    let grout = GroutGate::new(&runner, manifest_path.clone(), every_package.clone());
+    let shuck = ShuckGate::new(&runner, manifest_path.clone(), every_package);
     // Second, for the same reason stern4rust is first: removing a duplicate
     // moves code between files, which changes what the gates behind it measure.
     // The library's source, what dry4rust.toml leaves in.
@@ -199,6 +205,8 @@ fn stage2() -> Result<&'static str, String> {
 
     let gates: Vec<&dyn Gate> = vec![
         &stern,
+        &grout,
+        &shuck,
         &dry,
         &crap,
         &coverage,
