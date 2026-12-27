@@ -497,9 +497,9 @@ others. The protocol sits in the middle and translates for each at one integrati
 | [`padrino`](https://crates.io/crates/padrino) | Credentials: who may join and on whose word, every claim checked against its evidence | `VerifyClaim { epoch, claim, rule, evidence }` -- does this claim hold? |
 | [`cartel`](https://crates.io/crates/cartel) | Consensus: who voted for what, and when a threshold is reached | `CastVote { ballot, member, choice }` -- count a member's vote |
 
-All are `no_std`, protocol-independent and specified, each with one entry point and an observer. Raft runs on
-`faction`, `beggar` and `cartel`; `padrino` is not integrated yet. Watch Raft run in the browser at
-[raft.umbertogotti.dev](https://raft.umbertogotti.dev), and read about it in
+All are `no_std`, protocol-independent and specified, each with one entry point and an observer. Raft and IBFT
+run on all four. Watch them run in the browser at [raft.umbertogotti.dev](https://raft.umbertogotti.dev) and
+[ibft.umbertogotti.dev](https://ibft.umbertogotti.dev), and read about it in
 [The Ignorant Protocol](https://www.umbertogotti.dev/2026/11/the-ignorant-protocol.html).
 
 `faction` alone is a state machine: membership has genuine states a node moves between, so it is tested by
