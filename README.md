@@ -423,7 +423,13 @@ machinery. They drive these tools, each installed once from crates.io:
 | [`cargo-twin4rust`](https://crates.io/crates/cargo-twin4rust) | Stage 2 requires a mirrored test file for every source file of `core` and `protocol` | `cargo install cargo-twin4rust` |
 | [`cargo-iceberg4rust`](https://crates.io/crates/cargo-iceberg4rust) | Stage 2 bounds each file's private implementation risk | `cargo install cargo-iceberg4rust` |
 | [`cargo-deny`](https://crates.io/crates/cargo-deny) | Stage 2 checks advisories, licences and sources | `cargo install --locked cargo-deny` |
+| [`cargo-grip4rust`](https://crates.io/crates/cargo-grip4rust) | The commit hook writes each commit's grip into its message | `cargo install cargo-grip4rust` |
+| [`cargo-braintax4rust`](https://crates.io/crates/cargo-braintax4rust) | The commit hook writes each commit's braintax into its message | `cargo install cargo-braintax4rust` |
 | [`cargo-ripe4rust`](https://crates.io/crates/cargo-ripe4rust) | `just ripe` plans the upgrades the workspace could take, judged against the two stages; it applies nothing | `cargo install cargo-ripe4rust` |
+
+Every commit message carries the library's grip and braintax, written in by `.githooks/commit-msg`; a scoring that
+fails stops the commit. Git runs a repository's own hooks only where a clone asks it to: run `just hooks` once a
+clone, on each machine.
 
 ---
 
